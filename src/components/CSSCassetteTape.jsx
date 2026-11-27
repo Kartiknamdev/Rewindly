@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export function CSSCassetteTape({ 
@@ -10,9 +10,23 @@ export function CSSCassetteTape({
   isSaved = false,
   onSaveToggle,
   playerColor = '#6366f1',
-  accentColor = '#ffffff'
+  accentColor = '#ffffff',
+  onLabelChange
 }) {
   const [animatingHeart, setAnimatingHeart] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedLabel, setEditedLabel] = useState(label);
+
+  useEffect(() => {
+    setEditedLabel(label);
+  }, [label]);
+
+  const handleEditSubmit = () => {
+    setIsEditing(false);
+    if (editedLabel.trim() && editedLabel !== label) {
+      onLabelChange?.(editedLabel.trim());
+    }
+  };
 
   // Bouncy spring animation for the reels
   const reelSpringConfig = {
@@ -271,8 +285,43 @@ export function CSSCassetteTape({
         </div>
         
         {/* Label */}
-        <div className="absolute bottom-2 left-2 right-2 bg-white/80 rounded-sm px-3 py-1 backdrop-blur-sm">
-          <div className="text-gray-900 text-sm font-bold truncate">{label}</div>
+        <div 
+          className="absolute bottom-2 left-2 right-2 bg-white/80 rounded-sm px-3 py-1 backdrop-blur-sm cursor-text group/label z-30"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsEditing(true);
+          }}
+        >
+          {isEditing ? (
+            <input
+              type="text"
+              value={editedLabel}
+              onChange={(e) => setEditedLabel(e.target.value)}
+              onBlur={handleEditSubmit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleEditSubmit();
+                if (e.key === 'Escape') {
+                  setEditedLabel(label);
+                  setIsEditing(false);
+                }
+              }}
+              autoFocus
+              className="w-full text-gray-900 text-sm font-bold bg-transparent border-b border-gray-400 focus:outline-none font-marker py-0 px-0"
+              style={{ fontFamily: "'Gochi Hand', 'Caveat', cursive" }}
+            />
+          ) : (
+            <div className="flex items-center justify-between">
+              <div 
+                className="text-gray-900 text-sm font-bold truncate flex-1 font-marker"
+                style={{ fontFamily: "'Gochi Hand', 'Caveat', cursive" }}
+              >
+                {label}
+              </div>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-gray-400 opacity-0 group-hover/label:opacity-100 transition-opacity ml-1 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-2.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </div>
+          )}
           <div className="text-gray-600 text-xs truncate">{artist}</div>
         </div>
       </div>

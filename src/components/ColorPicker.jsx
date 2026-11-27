@@ -1,8 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Predefined color themes
+// Predefined color themes including exclusive emotion & mood themes
 const colorThemes = [
+  // --- Emotion & Mood Exclusive Themes ---
+  { name: 'Sad Melancholy 🌧️', player: '#334155', accent: '#94a3b8' },
+  { name: 'Heartbreak 💔', player: '#450a0a', accent: '#f87171' },
+  { name: 'Pure Happiness ☀️', player: '#ca8a04', accent: '#fef08a' },
+  { name: 'Euphoria ✨', player: '#c026d3', accent: '#f0abfc' },
+  { name: 'Deep Love ❤️', player: '#991b1b', accent: '#f43f5e' },
+  { name: 'Sweet Romance 💕', player: '#db2777', accent: '#fbcfe8' },
+  { name: 'Nostalgia 🍂', player: '#4a3b32', accent: '#d97706' },
+  { name: 'Morning Coffee ☕', player: '#78350f', accent: '#fde68a' },
+  { name: 'Sunrise Glow 🌅', player: '#ea580c', accent: '#fef08a' },
+  { name: 'Golden Hour 🌇', player: '#b45309', accent: '#fef3c7' },
+  { name: 'Midnight Rain 🌌', player: '#0f172a', accent: '#38bdf8' },
+  { name: 'Starlight Night 🌟', player: '#1e1b4b', accent: '#c084fc' },
+  { name: 'Chill Lo-Fi 🎧', player: '#581c87', accent: '#fdba74' },
+  { name: 'Serenity Calm 🧘', player: '#0f766e', accent: '#99f6e4' },
+  { name: 'Dreamy Sky ☁️', player: '#4338ca', accent: '#f472b6' },
+  { name: 'Anger / Fire 🔥', player: '#7f1d1d', accent: '#ef4444' },
+  { name: 'Hope & Joy 🌱', player: '#15803d', accent: '#86efac' },
+
+  // --- Classic & Preset Themes ---
   { name: 'Classic Purple', player: '#6366f1', accent: '#ffffff' },
   { name: 'Midnight Blue', player: '#1e3a8a', accent: '#60a5fa' },
   { name: 'Forest Green', player: '#064e3b', accent: '#34d399' },
@@ -79,6 +99,20 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredButton, setHoveredButton] = useState(null);
   const [customMode, setCustomMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const menuRef = useRef(null);
+
+  // Close on outside click
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleClickOutside(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
 
   // Find the current theme name
   const currentTheme = colorThemes.find(
@@ -92,64 +126,120 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
     setIsOpen(false);
   };
 
+  const filteredThemes = colorThemes.filter(t => 
+    t.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
-    <div className="fixed bottom-24 right-4 z-50">
-      <div className="flex items-center gap-2 group relative">
-        {/* Current Theme Name (only on hover) */}
-        <span
-          className="text-xs text-white bg-gray-800/70 px-2 py-1 rounded font-medium max-w-[7.5rem] truncate select-none absolute right-14 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none"
-          title={currentThemeName}
-        >
-          {currentThemeName}
-        </span>
+    <div ref={menuRef} className="fixed bottom-24 right-4 z-50">
+      <div className="relative">
         {/* Color Theme Toggle Button */}
         <motion.button
-          className="bg-gray-800/80 backdrop-blur-sm p-2.5 rounded-full text-white hover:bg-gray-700/80 relative"
-          whileHover={{ scale: 1.1 }}
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all backdrop-blur-md shadow-xl text-white focus:outline-none"
+          style={
+            isOpen 
+              ? { 
+                  background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
+                  border: `1px solid ${accentColor}80`,
+                  boxShadow: `0 0 12px ${accentColor}50`,
+                } 
+              : { 
+                  background: 'rgba(0, 0, 0, 0.4)', 
+                  border: '1px solid rgba(255, 255, 255, 0.15)' 
+                }
+          }
+          whileHover={{ scale: 1.13 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setIsOpen(!isOpen)}
           onMouseEnter={() => setHoveredButton('color')}
           onMouseLeave={() => setHoveredButton(null)}
-          style={{
-            background: `linear-gradient(135deg, ${playerColor}, ${accentColor})`
-          }}
+          aria-label="Color Theme Customizer"
+          title="Color Theme Customizer"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5 text-white drop-shadow" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
           </svg>
         </motion.button>
+
+        <AnimatePresence>
+          {hoveredButton === 'color' && !isOpen && (
+            <motion.div
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              className="absolute right-full top-1/2 -translate-y-1/2 mr-3 bg-black/80 backdrop-blur-md border border-white/10 text-white text-xs py-1 px-2.5 rounded-lg whitespace-nowrap z-50 shadow-xl"
+            >
+              Theme: {currentThemeName}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Color Theme Menu */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            className="absolute bottom-full right-0 mb-2 w-64 bg-gray-800/90 backdrop-blur-sm rounded-lg shadow-xl overflow-hidden"
+            initial={{ opacity: 0, scale: 0.95, x: -10 }}
+            animate={{ opacity: 1, scale: 1, x: 0 }}
+            exit={{ opacity: 0, scale: 0.95, x: -10 }}
+            className="absolute bottom-0 right-full mr-3 w-64 border border-white/15 rounded-xl shadow-2xl overflow-hidden z-50 transform-gpu"
+            style={{
+              background: `linear-gradient(135deg, ${playerColor}F2, ${accentColor}E6)`,
+              backdropFilter: 'blur(20px)',
+            }}
           >
             {/* Content Container */}
             <div className="flex flex-col">
+              {/* Search input for themes */}
+              {!customMode && (
+                <div className="p-2 border-b border-white/10">
+                  <input
+                    type="text"
+                    placeholder="Search themes..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-black/40 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white placeholder-white/40 focus:outline-none focus:border-white transition-colors"
+                  />
+                </div>
+              )}
+
               {/* Themes List */}
               <div className={`${customMode ? 'hidden' : ''}`}>
-                <div className="p-2 space-y-1 overflow-y-auto custom-scrollbar max-h-[40vh]">
-                  {colorThemes.map((theme) => (
-                    <motion.button
-                      key={theme.name}
-                      onClick={() => applyTheme(theme)}
-                      className="w-full flex items-center gap-2 py-1.5 px-2 text-left text-white hover:bg-gray-700/50 rounded-md transition-colors"
-                      whileHover={{ x: 2 }}
-                    >
-                      <div 
-                        className="w-4 h-4 rounded-full flex-shrink-0"
-                        style={{
-                          background: `linear-gradient(135deg, ${theme.player}, ${theme.accent})`
-                        }}
-                      />
-                      <span className="text-xs truncate">{theme.name}</span>
-                    </motion.button>
-                  ))}
+                <div className="p-1.5 space-y-0.5 overflow-y-auto custom-scrollbar max-h-[42vh] transform-gpu">
+                  {filteredThemes.length === 0 ? (
+                    <div className="text-xs text-white/50 text-center py-3 italic">No matching themes</div>
+                  ) : (
+                    filteredThemes.map((theme) => {
+                      const isSelected = 
+                        theme.player.toLowerCase() === playerColor.toLowerCase() && 
+                        theme.accent.toLowerCase() === accentColor.toLowerCase();
+
+                      return (
+                        <button
+                          key={theme.name}
+                          onClick={() => applyTheme(theme)}
+                          className={`w-full flex items-center gap-2.5 py-1.5 px-2.5 text-left text-white rounded-lg transition-all duration-150 transform-gpu cursor-pointer group ${
+                            isSelected 
+                              ? 'bg-white/25 font-bold shadow-sm border border-white/20' 
+                              : 'hover:bg-white/15 hover:translate-x-1'
+                          }`}
+                        >
+                          <div 
+                            className="w-4 h-4 rounded-full flex-shrink-0 border border-white/30 shadow-sm transition-transform group-hover:scale-110"
+                            style={{
+                              background: `linear-gradient(135deg, ${theme.player}, ${theme.accent})`
+                            }}
+                          />
+                          <span className="text-xs truncate flex-1 font-medium">{theme.name}</span>
+                          {isSelected && (
+                            <svg className="w-3.5 h-3.5 text-white flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
@@ -158,45 +248,45 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
                 <div className="p-3 space-y-3">
                   {/* Player Color */}
                   <div>
-                    <label className="text-white text-xs mb-1 block">Player Color</label>
+                    <label className="text-white text-xs mb-1 block font-medium">Player Color</label>
                     <div className="flex gap-2 items-center">
                       <input 
                         type="color" 
                         value={playerColor}
                         onChange={(e) => onPlayerColorChange(e.target.value)}
-                        className="w-8 h-8 rounded cursor-pointer"
+                        className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                       />
                       <input 
                         type="text" 
                         value={playerColor}
                         onChange={(e) => onPlayerColorChange(e.target.value)}
-                        className="flex-1 bg-gray-700/50 text-white text-xs px-2 py-1 rounded"
+                        className="flex-1 bg-black/40 border border-white/15 text-white text-xs px-2 py-1 rounded"
                       />
                     </div>
                   </div>
 
                   {/* Accent Color */}
                   <div>
-                    <label className="text-white text-xs mb-1 block">Accent Color</label>
+                    <label className="text-white text-xs mb-1 block font-medium">Accent Color</label>
                     <div className="flex gap-2 items-center">
                       <input 
                         type="color" 
                         value={accentColor}
                         onChange={(e) => onAccentColorChange(e.target.value)}
-                        className="w-8 h-8 rounded cursor-pointer"
+                        className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                       />
                       <input 
                         type="text" 
                         value={accentColor}
                         onChange={(e) => onAccentColorChange(e.target.value)}
-                        className="flex-1 bg-gray-700/50 text-white text-xs px-2 py-1 rounded"
+                        className="flex-1 bg-black/40 border border-white/15 text-white text-xs px-2 py-1 rounded"
                       />
                     </div>
                   </div>
 
                   {/* Preview */}
                   <div 
-                    className="h-12 rounded-md"
+                    className="h-12 rounded-md border border-white/15 shadow-inner"
                     style={{
                       background: `linear-gradient(135deg, ${playerColor}, ${accentColor})`
                     }}
@@ -205,10 +295,9 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
               </div>
 
               {/* Toggle Button */}
-              <motion.button
+              <button
                 onClick={() => setCustomMode(!customMode)}
-                className="w-full flex items-center justify-center gap-2 py-2 text-white text-xs hover:bg-gray-700/50 transition-colors border-t border-white/10"
-                whileHover={{ backgroundColor: 'rgba(55, 65, 81, 0.5)' }}
+                className="w-full flex items-center justify-center gap-2 py-2 text-white text-xs hover:bg-white/15 transition-colors border-t border-white/10 font-semibold cursor-pointer"
               >
                 {customMode ? (
                   <>
@@ -225,7 +314,7 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
                     Custom Colors
                   </>
                 )}
-              </motion.button>
+              </button>
             </div>
           </motion.div>
         )}

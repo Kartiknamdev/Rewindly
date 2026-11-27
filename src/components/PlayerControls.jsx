@@ -10,7 +10,8 @@ export function PlayerControls({
   onVolumeChange,
   volume,
   playerColor,
-  accentColor 
+  accentColor,
+  onOpenPostcard
 }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);

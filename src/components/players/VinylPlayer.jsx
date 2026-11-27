@@ -10,11 +10,25 @@ export function VinylPlayer({
   onNext,
   onPrevious,
   volume = 0.5,
-  onVolumeChange
+  onVolumeChange,
+  onLabelChange
 }) {
   const [prevDialRotation, setPrevDialRotation] = useState(0);
   const [nextDialRotation, setNextDialRotation] = useState(0);
   const [isChangingTrack, setIsChangingTrack] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedLabel, setEditedLabel] = useState(cassette?.title || '');
+
+  useEffect(() => {
+    setEditedLabel(cassette?.title || '');
+  }, [cassette?.title]);
+
+  const handleEditSubmit = () => {
+    setIsEditing(false);
+    if (editedLabel.trim() && editedLabel !== cassette?.title) {
+      onLabelChange?.(editedLabel.trim());
+    }
+  };
 
   // Trigger temporary reset when cassette (track) changes
   useEffect(() => {
@@ -81,9 +95,36 @@ export function VinylPlayer({
 
         {/* Dynamic Song Info Stamps */}
         <div className="text-right max-w-[170px] opacity-80">
-          <div className="text-gray-800 text-xs font-mono font-bold truncate">
-            {cassette?.title || 'No Record Loaded'}
-          </div>
+          {isEditing ? (
+            <input
+              type="text"
+              value={editedLabel}
+              onChange={(e) => setEditedLabel(e.target.value)}
+              onBlur={handleEditSubmit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleEditSubmit();
+                if (e.key === 'Escape') {
+                  setEditedLabel(cassette?.title || '');
+                  setIsEditing(false);
+                }
+              }}
+              autoFocus
+              className="text-gray-800 text-xs font-mono font-bold bg-transparent border-b border-gray-400 focus:outline-none font-marker py-0 px-0 w-full text-right"
+              style={{ fontFamily: "'Gochi Hand', 'Caveat', cursive" }}
+            />
+          ) : (
+            <div 
+              className="text-gray-800 text-xs font-mono font-bold truncate flex items-center justify-end gap-1 cursor-text group/title"
+              onClick={() => cassette && setIsEditing(true)}
+            >
+              <span>{cassette?.title || 'No Record Loaded'}</span>
+              {cassette && (
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-gray-400 opacity-0 group-hover/title:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-2.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              )}
+            </div>
+          )}
           <div className="text-gray-600 text-[10px] font-mono truncate mt-0.5">
             {cassette?.artist || 'Select a Track'}
           </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export function CSSVinylDisk({
@@ -10,9 +10,23 @@ export function CSSVinylDisk({
   isSaved = false,
   onSaveToggle,
   playerColor = '#598cb7',
-  accentColor = '#e05c31'
+  accentColor = '#e05c31',
+  onLabelChange
 }) {
   const [animatingHeart, setAnimatingHeart] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedLabel, setEditedLabel] = useState(label);
+
+  useEffect(() => {
+    setEditedLabel(label);
+  }, [label]);
+
+  const handleEditSubmit = () => {
+    setIsEditing(false);
+    if (editedLabel.trim() && editedLabel !== label) {
+      onLabelChange?.(editedLabel.trim());
+    }
+  };
 
   const handleSaveClick = (e) => {
     e.stopPropagation();
@@ -69,8 +83,43 @@ export function CSSVinylDisk({
         <div className="text-white/60 text-[5px] font-mono tracking-widest uppercase">Rewindly Records</div>
         
         {/* Song Details on Sleeve */}
-        <div className="flex flex-col">
-          <div className="text-white text-[9px] font-bold font-mono truncate leading-tight">{label}</div>
+        <div 
+          className="flex flex-col cursor-text group/label relative z-30"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsEditing(true);
+          }}
+        >
+          {isEditing ? (
+            <input
+              type="text"
+              value={editedLabel}
+              onChange={(e) => setEditedLabel(e.target.value)}
+              onBlur={handleEditSubmit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleEditSubmit();
+                if (e.key === 'Escape') {
+                  setEditedLabel(label);
+                  setIsEditing(false);
+                }
+              }}
+              autoFocus
+              className="w-full text-white text-[9px] font-bold bg-transparent border-b border-white/40 focus:outline-none font-marker py-0 px-0"
+              style={{ fontFamily: "'Gochi Hand', 'Caveat', cursive" }}
+            />
+          ) : (
+            <div className="flex items-center justify-between">
+              <div 
+                className="text-white text-[9px] font-bold truncate font-marker leading-tight flex-1"
+                style={{ fontFamily: "'Gochi Hand', 'Caveat', cursive" }}
+              >
+                {label}
+              </div>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-2 w-2 text-white/50 opacity-0 group-hover/label:opacity-100 transition-opacity ml-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-2.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            </div>
+          )}
           <div className="text-white/80 text-[7.5px] font-mono truncate mt-0.5">{artist}</div>
         </div>
       </div>

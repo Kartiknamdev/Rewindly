@@ -13,7 +13,8 @@ export function CassetteShelf({
   onSaveToggle,
   isOpen,
   onClose,
-  playerTheme
+  playerTheme,
+  onLabelChange
 }) {
   const isTrackSaved = (track) => {
     return savedTracks?.some(t => t.id === track.id);
@@ -91,8 +92,8 @@ export function CassetteShelf({
         animate={isOpen ? "visible" : "hidden"}
         variants={shelfVariants}
         style={{
-          background: `linear-gradient(135deg, ${playerColor}90, ${accentColor}90)`,
-          backdropFilter: 'blur(12px)',
+          background: `linear-gradient(135deg, ${playerColor}45, ${accentColor}30)`,
+          backdropFilter: 'blur(16px)',
         }}
       >
         {/* Header with improved spacing and styling */}
@@ -153,6 +154,7 @@ export function CassetteShelf({
                     accentColor={accentColor}
                     isSaved={isTrackSaved(cassette)}
                     onSaveToggle={() => onSaveToggle?.(cassette)}
+                    onLabelChange={(newTitle) => onLabelChange?.(cassette.id, newTitle)}
                   />
                 ) : (
                   <CSSCassetteTape
@@ -172,6 +174,7 @@ export function CassetteShelf({
                     accentColor={accentColor}
                     isSaved={isTrackSaved(cassette)}
                     onSaveToggle={() => onSaveToggle?.(cassette)}
+                    onLabelChange={(newTitle) => onLabelChange?.(cassette.id, newTitle)}
                   />
                 )}
               </motion.div>

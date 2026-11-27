@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 
 // Predefined color themes including exclusive emotion & mood themes
 const colorThemes = [
@@ -100,23 +101,52 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
   const [hoveredButton, setHoveredButton] = useState(null);
   const [customMode, setCustomMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [favoriteThemes, setFavoriteThemes] = useLocalStorage('favoriteThemes', []);
   const menuRef = useRef(null);
+  const hasEditedCustomRef = useRef(false);
+
+  const isSameTheme = (a, b) =>
+    a.player.toLowerCase() === b.player.toLowerCase() &&
+    a.accent.toLowerCase() === b.accent.toLowerCase();
+
+  const saveCurrentCustomIfNew = () => {
+    if (!hasEditedCustomRef.current) return;
+    hasEditedCustomRef.current = false;
+    const current = { player: playerColor, accent: accentColor };
+    const existsInPresets = colorThemes.some(t => isSameTheme(t, current));
+    const existsInFavs = favoriteThemes.some(t => isSameTheme(t, current));
+    if (!existsInPresets && !existsInFavs) {
+      setFavoriteThemes(prev => [
+        {
+          name: `Custom (${playerColor.toUpperCase()})`,
+          player: playerColor,
+          accent: accentColor,
+          isCustom: true,
+        },
+        ...prev,
+      ]);
+    }
+  };
 
   // Close on outside click
   useEffect(() => {
     if (!isOpen) return;
     function handleClickOutside(e) {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
+        if (customMode) {
+          saveCurrentCustomIfNew();
+          setCustomMode(false);
+        }
         setIsOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
+  }, [isOpen, customMode, playerColor, accentColor, favoriteThemes]);
 
   // Find the current theme name
-  const currentTheme = colorThemes.find(
-    t => t.player.toLowerCase() === playerColor.toLowerCase() && t.accent.toLowerCase() === accentColor.toLowerCase()
+  const currentTheme = [...favoriteThemes, ...colorThemes].find(t =>
+    isSameTheme(t, { player: playerColor, accent: accentColor })
   );
   const currentThemeName = currentTheme ? currentTheme.name : 'Custom';
 
@@ -126,9 +156,101 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
     setIsOpen(false);
   };
 
-  const filteredThemes = colorThemes.filter(t => 
+  const toggleFavorite = (theme, e) => {
+    e.stopPropagation();
+    setFavoriteThemes(prev => {
+      const exists = prev.some(fav => isSameTheme(fav, theme));
+      if (exists) {
+        return prev.filter(fav => !isSameTheme(fav, theme));
+      }
+      return [{ name: theme.name, player: theme.player, accent: theme.accent, isCustom: Boolean(theme.isCustom) }, ...prev];
+    });
+  };
+
+  const applyRandomTheme = () => {
+    const candidates = colorThemes.filter(
+      t => !isSameTheme(t, { player: playerColor, accent: accentColor })
+    );
+    const pool = candidates.length > 0 ? candidates : colorThemes;
+    const randomTheme = pool[Math.floor(Math.random() * pool.length)];
+    onPlayerColorChange(randomTheme.player);
+    onAccentColorChange(randomTheme.accent);
+    if (customMode) setCustomMode(false);
+  };
+
+  const filteredFavorites = favoriteThemes.filter(t =>
     t.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const filteredThemes = colorThemes.filter(t =>
+    t.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const renderThemeRow = (theme, keyPrefix) => {
+    const isSelected = isSameTheme(theme, { player: playerColor, accent: accentColor });
+    const isFav = favoriteThemes.some(fav => isSameTheme(fav, theme));
+
+    return (
+      <div
+        key={`${keyPrefix}-${theme.name}-${theme.player}-${theme.accent}`}
+        onClick={() => applyTheme(theme)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            applyTheme(theme);
+          }
+        }}
+        className={`w-full flex items-center gap-2.5 py-1.5 px-2.5 text-left text-white rounded-lg transition-all duration-150 transform-gpu cursor-pointer group ${
+          isSelected
+            ? 'bg-white/25 font-bold shadow-sm border border-white/20'
+            : 'hover:bg-white/15 hover:translate-x-1'
+        }`}
+      >
+        <div
+          className="w-4 h-4 rounded-full flex-shrink-0 border border-white/30 shadow-sm transition-transform group-hover:scale-110"
+          style={{
+            background: `linear-gradient(135deg, ${theme.player}, ${theme.accent})`
+          }}
+        />
+        <span className="text-xs truncate flex-1 font-medium">{theme.name}</span>
+
+        {isSelected && (
+          <svg className="w-3.5 h-3.5 text-white flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+          </svg>
+        )}
+
+        <button
+          type="button"
+          onClick={(e) => toggleFavorite(theme, e)}
+          aria-label={isFav ? `Remove ${theme.name} from favourites` : `Save ${theme.name} to favourites`}
+          title={isFav ? 'Remove from favourites' : 'Add to favourites'}
+          className={`p-0.5 rounded-full transition-all flex-shrink-0 cursor-pointer ${
+            isFav
+              ? 'text-rose-400 hover:text-rose-300 opacity-100'
+              : 'text-white/40 hover:text-rose-400 opacity-60 group-hover:opacity-100'
+          }`}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill={isFav ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+            />
+          </svg>
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div ref={menuRef} className="fixed bottom-24 right-4 z-50">
@@ -206,39 +328,24 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
               {/* Themes List */}
               <div className={`${customMode ? 'hidden' : ''}`}>
                 <div className="p-1.5 space-y-0.5 overflow-y-auto custom-scrollbar max-h-[42vh] transform-gpu">
-                  {filteredThemes.length === 0 ? (
+                  {filteredFavorites.length > 0 && (
+                    <div className="mb-1.5 pb-1.5 border-b border-white/15">
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/75">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-rose-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
+                        </svg>
+                        Favourites
+                      </div>
+                      <div className="space-y-0.5">
+                        {filteredFavorites.map((fav) => renderThemeRow(fav, 'fav'))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredThemes.length === 0 && filteredFavorites.length === 0 ? (
                     <div className="text-xs text-white/50 text-center py-3 italic">No matching themes</div>
                   ) : (
-                    filteredThemes.map((theme) => {
-                      const isSelected = 
-                        theme.player.toLowerCase() === playerColor.toLowerCase() && 
-                        theme.accent.toLowerCase() === accentColor.toLowerCase();
-
-                      return (
-                        <button
-                          key={theme.name}
-                          onClick={() => applyTheme(theme)}
-                          className={`w-full flex items-center gap-2.5 py-1.5 px-2.5 text-left text-white rounded-lg transition-all duration-150 transform-gpu cursor-pointer group ${
-                            isSelected 
-                              ? 'bg-white/25 font-bold shadow-sm border border-white/20' 
-                              : 'hover:bg-white/15 hover:translate-x-1'
-                          }`}
-                        >
-                          <div 
-                            className="w-4 h-4 rounded-full flex-shrink-0 border border-white/30 shadow-sm transition-transform group-hover:scale-110"
-                            style={{
-                              background: `linear-gradient(135deg, ${theme.player}, ${theme.accent})`
-                            }}
-                          />
-                          <span className="text-xs truncate flex-1 font-medium">{theme.name}</span>
-                          {isSelected && (
-                            <svg className="w-3.5 h-3.5 text-white flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                            </svg>
-                          )}
-                        </button>
-                      );
-                    })
+                    filteredThemes.map((theme) => renderThemeRow(theme, 'preset'))
                   )}
                 </div>
               </div>
@@ -253,13 +360,19 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
                       <input 
                         type="color" 
                         value={playerColor}
-                        onChange={(e) => onPlayerColorChange(e.target.value)}
+                        onChange={(e) => {
+                          hasEditedCustomRef.current = true;
+                          onPlayerColorChange(e.target.value);
+                        }}
                         className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                       />
                       <input 
                         type="text" 
                         value={playerColor}
-                        onChange={(e) => onPlayerColorChange(e.target.value)}
+                        onChange={(e) => {
+                          hasEditedCustomRef.current = true;
+                          onPlayerColorChange(e.target.value);
+                        }}
                         className="flex-1 bg-black/40 border border-white/15 text-white text-xs px-2 py-1 rounded"
                       />
                     </div>
@@ -272,13 +385,19 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
                       <input 
                         type="color" 
                         value={accentColor}
-                        onChange={(e) => onAccentColorChange(e.target.value)}
+                        onChange={(e) => {
+                          hasEditedCustomRef.current = true;
+                          onAccentColorChange(e.target.value);
+                        }}
                         className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent"
                       />
                       <input 
                         type="text" 
                         value={accentColor}
-                        onChange={(e) => onAccentColorChange(e.target.value)}
+                        onChange={(e) => {
+                          hasEditedCustomRef.current = true;
+                          onAccentColorChange(e.target.value);
+                        }}
                         className="flex-1 bg-black/40 border border-white/15 text-white text-xs px-2 py-1 rounded"
                       />
                     </div>
@@ -291,30 +410,53 @@ export function ColorPicker({ playerColor, accentColor, onPlayerColorChange, onA
                       background: `linear-gradient(135deg, ${playerColor}, ${accentColor})`
                     }}
                   />
+                  <p className="text-[10px] text-white/60 text-center">
+                    Custom colors are automatically saved to Favourites
+                  </p>
                 </div>
               </div>
 
-              {/* Toggle Button */}
-              <button
-                onClick={() => setCustomMode(!customMode)}
-                className="w-full flex items-center justify-center gap-2 py-2 text-white text-xs hover:bg-white/15 transition-colors border-t border-white/10 font-semibold cursor-pointer"
-              >
-                {customMode ? (
-                  <>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                    </svg>
-                    Back to Themes
-                  </>
-                ) : (
-                  <>
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-                    </svg>
-                    Custom Colors
-                  </>
-                )}
-              </button>
+              {/* Footer Actions: Random Theme + Custom Colors */}
+              <div className="flex items-stretch border-t border-white/10 divide-x divide-white/10">
+                <button
+                  type="button"
+                  onClick={applyRandomTheme}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-white text-xs hover:bg-white/15 active:bg-white/20 transition-colors font-semibold cursor-pointer"
+                  title="Pick a random theme"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Random
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (customMode) {
+                      saveCurrentCustomIfNew();
+                    }
+                    setCustomMode(!customMode);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-white text-xs hover:bg-white/15 active:bg-white/20 transition-colors font-semibold cursor-pointer"
+                >
+                  {customMode ? (
+                    <>
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      </svg>
+                      Themes
+                    </>
+                  ) : (
+                    <>
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                      </svg>
+                      Custom
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </motion.div>
         )}

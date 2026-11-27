@@ -1,169 +1,138 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { GlassPlayerShell } from './GlassPlayerShell';
 
-export function SpeakerPlayer({ cassette, playerColor, accentColor, isPlaying = false, onPlayPause, volume = 0.5, onVolumeChange }) {
-  // Play/Pause icon
-  const PlayPauseIcon = ({ playing }) => playing ? (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
-      <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
-    </svg>
-  ) : (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <polygon points="6,4 20,12 6,20" fill="currentColor" />
-    </svg>
-  );
-  const knobAngle = volume * 270 - 135;
+const EQ_COLUMNS = [
+  { bars: 8, speeds: [0.9, 1.3] },
+  { bars: 5, speeds: [1.1, 0.8] },
+  { bars: 3, speeds: [0.8, 1.2] },
+  { bars: 2, speeds: [1.0, 1.4] },
+];
+
+export function SpeakerPlayer({
+  cassette,
+  playerColor = '#e11d74',
+  accentColor = '#f472b6',
+  isPlaying = false,
+  isSaved,
+  onSaveToggle,
+}) {
   return (
-    <motion.div 
-      className="relative w-80 h-[28rem] md:w-64 md:h-96 rounded-3xl shadow-2xl"
-      style={{ background: `linear-gradient(45deg, ${playerColor}, ${accentColor})` }}
+    <GlassPlayerShell
+      playerColor={playerColor}
+      accentColor={accentColor}
+      cassette={cassette}
+      isSaved={isSaved}
+      onSaveToggle={onSaveToggle}
     >
-      {/* Main body */}
-      <div className="absolute inset-2 bg-gray-800/30 backdrop-blur-sm rounded-2xl p-5 md:p-4">
-        {/* Top display */}
-        <div className="bg-gray-900/60 rounded-xl p-4 md:p-3 mb-4">
-          <div className="text-white text-base md:text-sm truncate">{cassette?.title || 'No Track'}</div>
-          <div className="text-gray-400 text-xs truncate">{cassette?.artist || 'Connect device'}</div>
-        </div>
-
-        {/* Main speaker */}
-        <div className="relative aspect-square mb-4">
-          {/* Animated glowing ring */}
-          <motion.div
-            className="absolute inset-[-12px] rounded-full pointer-events-none"
-            style={{
-              boxShadow: `0 0 40px 10px ${accentColor}55, 0 0 80px 30px ${playerColor}33`,
-              zIndex: 1
-            }}
-            animate={{
-              opacity: [0.7, 1, 0.7],
-              scale: [1, 1.04, 1]
-            }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <motion.div 
-            className="absolute inset-0 rounded-full bg-gray-900/40"
-            animate={cassette ? {
-              scale: [1, 1.02, 1],
-              opacity: [0.5, 0.7, 0.5]
-            } : {}}
-            transition={{
-              duration: 0.5,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-          />
-          <motion.div 
-            className="absolute inset-8 rounded-full bg-gray-800/60"
-            animate={cassette ? {
-              scale: [1, 1.05, 1],
-              opacity: [0.6, 0.8, 0.6]
-            } : {}}
-            transition={{
-              duration: 0.5,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 0.1
-            }}
-          />
-          <motion.div 
-            className="absolute inset-16 rounded-full bg-gray-700/70"
-            animate={cassette ? {
-              scale: [1, 1.1, 1],
-              opacity: [0.7, 0.9, 0.7]
-            } : {}}
-            transition={{
-              duration: 0.5,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: 0.2
-            }}
-          />
-          {/* Play/Pause button in center with glow */}
-          <button
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/60 hover:bg-black/80 rounded-full p-3 shadow-lg z-10"
-            style={{
-              outline: 'none',
-              border: 'none',
-              boxShadow: `0 0 16px 4px ${accentColor}99, 0 2px 8px ${playerColor}55`
-            }}
-            onClick={onPlayPause}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-          >
-            <PlayPauseIcon playing={isPlaying} />
-          </button>
-        </div>
-
-        {/* Controls */}
-        <div className="space-y-4">
-          {/* Visualizer */}
-          <div className="h-8 bg-gray-900/40 rounded-lg overflow-hidden">
-            <div className="flex h-full items-end justify-between px-1">
-              {[...Array(12)].map((_, i) => (
+      {/* Speaker + Equalizer Stage */}
+      <div className="relative h-64 sm:h-72 flex items-center justify-between px-2 sm:px-3 gap-3">
+        {/* Left Vertical Segmented Equalizer */}
+        <div className="flex items-end gap-2 h-44 pb-3">
+          {EQ_COLUMNS.map((col, colIdx) => (
+            <motion.div
+              key={colIdx}
+              className="flex flex-col-reverse gap-1"
+              animate={
+                isPlaying
+                  ? { opacity: [0.65, 1, 0.75] }
+                  : { opacity: 0.4 }
+              }
+              transition={{
+                duration: col.speeds[0],
+                repeat: Infinity,
+                repeatType: 'reverse',
+                delay: colIdx * 0.15,
+              }}
+            >
+              {[...Array(col.bars)].map((_, barIdx) => (
                 <motion.div
-                  key={i}
-                  className="w-1 bg-purple-500"
-                  initial={{ height: '20%' }}
-                  animate={cassette ? {
-                    height: ['20%', '80%', '40%', '90%', '20%']
-                  } : {}}
+                  key={barIdx}
+                  className="w-3 h-[5px] rounded-[1.5px]"
+                  style={{
+                    background:
+                      barIdx > col.bars - 3
+                        ? accentColor
+                        : `linear-gradient(90deg, ${playerColor}, ${accentColor}cc)`,
+                    boxShadow: isPlaying ? `0 0 6px ${accentColor}66` : 'none',
+                  }}
+                  animate={
+                    isPlaying
+                      ? {
+                          opacity: [0.35, 1, 0.45],
+                          scaleX: [0.92, 1, 0.95],
+                        }
+                      : { opacity: barIdx < 2 ? 0.5 : 0.2 }
+                  }
                   transition={{
-                    duration: 1.5,
+                    duration: 0.45 + barIdx * 0.08,
                     repeat: Infinity,
-                    delay: i * 0.1,
+                    repeatType: 'reverse',
+                    delay: (colIdx + barIdx) * 0.07,
                   }}
                 />
               ))}
-            </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Center/Right Glowing Woofer Cone */}
+        <div className="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center flex-shrink-0">
+          {/* Outer Luminous Neon Ring */}
+          <motion.div
+            className="absolute inset-0 rounded-full pointer-events-none"
+            style={{
+              border: '2px solid rgba(255, 255, 255, 0.75)',
+              boxShadow: `0 0 22px 4px ${accentColor}88, inset 0 0 16px ${playerColor}66`,
+            }}
+            animate={
+              isPlaying
+                ? { scale: [1, 1.03, 1], opacity: [0.85, 1, 0.85] }
+                : { scale: 1, opacity: 0.75 }
+            }
+            transition={{ duration: 0.6, repeat: Infinity, ease: 'easeInOut' }}
+          />
+
+          {/* Dark Rubber Surround */}
+          <div
+            className="w-[88%] h-[88%] rounded-full flex items-center justify-center"
+            style={{
+              background: 'radial-gradient(circle, rgba(20,16,24,0.95) 55%, rgba(10,8,12,0.98) 100%)',
+              boxShadow: 'inset 0 4px 14px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.12)',
+            }}
+          >
+            {/* Pulsing Translucent Speaker Cone */}
+            <motion.div
+              className="w-[78%] h-[78%] rounded-full flex items-center justify-center relative overflow-hidden"
+              style={{
+                background: `radial-gradient(circle at 38% 35%, ${accentColor}aa 0%, ${playerColor}aa 52%, rgba(20, 12, 22, 0.9) 100%)`,
+                boxShadow: 'inset 0 3px 10px rgba(255,255,255,0.28), inset 0 -4px 12px rgba(0,0,0,0.6)',
+                border: '1px solid rgba(255,255,255,0.2)',
+              }}
+              animate={
+                isPlaying
+                  ? { scale: [1, 1.05, 0.98, 1.03, 1] }
+                  : { scale: 1 }
+              }
+              transition={{ duration: 0.55, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              {/* Concentric cone grooves */}
+              <div className="absolute inset-2 rounded-full border border-white/10 pointer-events-none" />
+              <div className="absolute inset-5 rounded-full border border-black/20 pointer-events-none" />
+
+              {/* Center Dust Cap */}
+              <div
+                className="w-8 h-8 rounded-full"
+                style={{
+                  background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,0.65) 0%, ${playerColor}cc 45%, rgba(15, 10, 18, 0.9) 100%)`,
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.65), inset 0 1px 1px rgba(255,255,255,0.5)',
+                  border: '1px solid rgba(255,255,255,0.25)',
+                }}
+              />
+            </motion.div>
           </div>
         </div>
       </div>
-
-      {/* Volume knob at bottom right with lighting */}
-      <div className="absolute bottom-10 right-10 md:bottom-8 md:right-8 z-20">
-        <div className="relative w-16 h-16 md:w-14 md:h-14 flex items-center justify-center">
-          {/* Outer glow */}
-          <motion.div
-            className="absolute inset-[-8px] rounded-full pointer-events-none"
-            style={{
-              boxShadow: `0 0 24px 8px ${accentColor}55, 0 0 40px 16px ${playerColor}33`
-            }}
-            animate={{ opacity: [0.7, 1, 0.7] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <div className="absolute inset-0 rounded-full bg-gray-900/70 border-2 border-gray-700 shadow-inner" />
-          {/* Inner glossy highlight */}
-          <div className="absolute left-1/2 top-1/2 w-8 h-4 rounded-full pointer-events-none"
-            style={{
-              background: `radial-gradient(ellipse at 60% 30%, #fff8 60%, transparent 100%)`,
-              transform: 'translate(-50%, -80%)',
-              opacity: 0.18
-            }}
-          />
-          <div className="absolute inset-2 rounded-full bg-gradient-to-br from-gray-700 to-gray-900" />
-          {/* Knob indicator */}
-          <div
-            className="absolute left-1/2 top-1/2 w-2 h-5 bg-white rounded"
-            style={{
-              transform: `translate(-50%, -90%) rotate(${knobAngle}deg)`,
-              transformOrigin: '50% 80%',
-              boxShadow: `0 0 8px 2px ${accentColor}88`
-            }}
-          />
-          {/* Range input (functional) */}
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={volume}
-            onChange={e => onVolumeChange?.(parseFloat(e.target.value))}
-            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-            aria-label="Volume"
-          />
-        </div>
-      </div>
-    </motion.div>
+    </GlassPlayerShell>
   );
 }

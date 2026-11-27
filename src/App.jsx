@@ -80,6 +80,13 @@ function App() {
   const [selectedCassette, setSelectedCassette] = useState(null)
   const [isPlaylistOpen, setIsPlaylistOpen] = useState(false);
   const [isShelfOpen, setIsShelfOpen] = useState(window.innerWidth >= 1024); // Open by default on desktop
+  const [viewportWidth, setViewportWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [showTutorial, setShowTutorial] = useState(true);
   const [backgroundMode, setBackgroundMode] = useState('albumArt'); // 'albumArt' or 'gradient'
@@ -487,24 +494,46 @@ function App() {
       onLabelChange: (newTitle) => selectedCassette && handleUpdateTrackLabel(selectedCassette.id, newTitle)
     };
 
+    const isDesktop = viewportWidth >= 1024;
+    const bothClosed = !isPlaylistOpen && !isShelfOpen;
+    const oneClosed = !isPlaylistOpen || !isShelfOpen;
+    const desktopScale = !isDesktop
+      ? 1
+      : bothClosed
+      ? 1.32
+      : oneClosed
+      ? 1.15
+      : viewportWidth >= 1280
+      ? 1.08
+      : 1;
+
+    const wrapWithScale = (node) => (
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: desktopScale, opacity: 1 }}
+        transition={{
+          scale: { type: 'spring', stiffness: 260, damping: 24 },
+          opacity: { duration: 0.3 }
+        }}
+      >
+        {node}
+      </motion.div>
+    );
+
     switch (playerTheme) {
       case 'walkman':
-        return <WalkmanPlayer {...props} />;
+        return wrapWithScale(<WalkmanPlayer {...props} />);
       case 'radio':
-        return <RadioPlayer {...props} />;
+        return wrapWithScale(<RadioPlayer {...props} />);
       case 'speaker':
-        return <SpeakerPlayer {...props} />;
+        return wrapWithScale(<SpeakerPlayer {...props} />);
       case 'vinyl':
         return <VinylPlayer {...props} />;
       default:
         // Cassette player theme
         return (
           <div className="relative">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.3 }}
-            >
+            {wrapWithScale(
               <CSSCassettePlayer {...props}>
                 <AnimatePresence>
                   {selectedCassette && (
@@ -522,6 +551,7 @@ function App() {
                         playerColor={playerColor}
                         accentColor={accentColor}
                         isSaved={isTrackSaved(selectedCassette)}
+                        showSaveButton={false}
                         onSaveToggle={(e) => {
                           e.stopPropagation();
                           toggleSaveTrack(selectedCassette);
@@ -531,7 +561,7 @@ function App() {
                   )}
                 </AnimatePresence>
               </CSSCassettePlayer>
-            </motion.div>
+            )}
           </div>
         );
     }

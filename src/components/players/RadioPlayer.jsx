@@ -1,280 +1,223 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-export function RadioPlayer({ cassette, playerColor, accentColor, isPlaying = false, onPlayPause, volume = 0.5, onVolumeChange }) {
-  // Play/Pause icon
-  const PlayPauseIcon = ({ playing }) => playing ? (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
-      <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
-    </svg>
-  ) : (
-    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <polygon points="6,4 20,12 6,20" fill="currentColor" />
-    </svg>
-  );
-
-  // Volume knob angle
+export function RadioPlayer({
+  cassette,
+  playerColor = '#e11d74',
+  accentColor = '#f472b6',
+  isPlaying = false,
+  volume = 0.5,
+  onVolumeChange,
+  isSaved,
+  onSaveToggle,
+}) {
   const knobAngle = volume * 270 - 135;
 
   return (
-    <motion.div 
-      className="relative w-96 h-64 rounded-xl shadow-2xl"
-      style={{
-        background: `linear-gradient(45deg, ${playerColor}, ${accentColor})`,
-        boxShadow: `0 20px 40px -10px ${playerColor}40`
-      }}
-    >
-      {/* Wood-grain texture overlay */}
-      <div 
-        className="absolute inset-0 opacity-20 rounded-xl"
+    <div className="relative flex items-center justify-center select-none pt-5">
+      {/* Telescoping Silver Antenna */}
+      <div
+        className="absolute top-1.5 right-10 w-[165px] h-[3.5px] origin-right -rotate-[9deg] rounded-full z-0 pointer-events-none"
         style={{
-          backgroundImage: `repeating-linear-gradient(
-            45deg,
-            ${playerColor}10,
-            ${playerColor}10 2px,
-            transparent 2px,
-            transparent 4px
-          )`
+          background: 'linear-gradient(90deg, rgba(255,255,255,0.95), rgba(185,185,200,0.85))',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.45)',
         }}
-      />
+      >
+        <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white/95 shadow-md" />
+      </div>
 
-      {/* Main body with vintage styling */}
-      <div className="absolute inset-2 bg-gray-800/30 backdrop-blur-sm rounded-lg p-4 border border-white/5">
-        {/* Top panel with improved layout */}
-        <div className="flex gap-4 mb-4">
-          {/* Enhanced frequency display */}
-          <div className="flex-1 bg-gray-900/60 rounded-lg p-3 relative overflow-hidden">
-            {/* Frequency scale background */}
-            <div className="absolute inset-0 opacity-10">
-              {[...Array(20)].map((_, i) => (
+      {/* Standalone Translucent Frosted-Glass FM Radio Body */}
+      <motion.div
+        className="relative z-10 w-[356px] sm:w-[432px] rounded-[28px] overflow-hidden"
+        style={{
+          background: `linear-gradient(155deg, ${playerColor}77 0%, ${playerColor}33 44%, rgba(18, 14, 22, 0.65) 78%, rgba(12, 10, 16, 0.78) 100%)`,
+          backdropFilter: 'blur(24px) saturate(165%)',
+          WebkitBackdropFilter: 'blur(24px) saturate(165%)',
+          border: '1px solid rgba(255, 255, 255, 0.28)',
+          boxShadow: `
+            0 25px 50px -12px rgba(0, 0, 0, 0.68),
+            0 0 40px -10px ${playerColor}55,
+            inset 0 1px 1px rgba(255, 255, 255, 0.48),
+            inset 0 -2px 6px rgba(0, 0, 0, 0.35)
+          `,
+        }}
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+      >
+        {/* Top-left glass specular sheen */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(120% 80% at 10% 0%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.04) 40%, transparent 70%)',
+          }}
+        />
+
+        <div className="relative z-10 p-5 sm:p-6 flex flex-col gap-3.5">
+          {/* Top Bezel: Track Info + FM Stereo Indicator + Heart */}
+          <div className="flex items-start justify-between gap-3 px-0.5">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-white text-base sm:text-lg font-bold tracking-tight truncate drop-shadow-sm">
+                  {cassette?.title || 'Tuning FM...'}
+                </h2>
+                <span className="px-1.5 py-[1px] rounded text-[8px] font-bold tracking-wider bg-white/15 text-white/85 border border-white/20 flex-shrink-0">
+                  FM STEREO
+                </span>
+              </div>
+              <p className="text-white/65 text-xs sm:text-sm truncate mt-0.5">
+                {cassette?.artist || 'Select a track to tune in'}
+              </p>
+            </div>
+
+            {cassette && (
+              <motion.button
+                onClick={onSaveToggle}
+                whileHover={{ scale: 1.15 }}
+                whileTap={{ scale: 0.9 }}
+                className={`p-1.5 rounded-full transition-colors flex-shrink-0 ${
+                  isSaved ? 'text-rose-500' : 'text-white/65 hover:text-rose-400'
+                }`}
+                aria-label={isSaved ? 'Remove from saved' : 'Save track'}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5 drop-shadow"
+                  viewBox="0 0 24 24"
+                  fill={isSaved ? 'currentColor' : 'none'}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                  />
+                </svg>
+              </motion.button>
+            )}
+          </div>
+
+          {/* Wide Illuminated Frequency Dial Window */}
+          <div
+            className="relative h-20 rounded-2xl px-4 py-2.5 flex flex-col justify-between overflow-hidden"
+            style={{
+              background: 'rgba(12, 9, 16, 0.78)',
+              border: '1px solid rgba(255, 255, 255, 0.22)',
+              boxShadow: 'inset 0 2px 12px rgba(0, 0, 0, 0.85)',
+            }}
+          >
+            {/* Frequency Numbers */}
+            <div className="flex justify-between text-[11px] font-mono tracking-tight text-white/80 z-10">
+              {['87.5', '92.0', '96.5', '101.0', '105.5'].map((freq) => (
+                <span
+                  key={freq}
+                  className={freq === '101.0' && cassette ? 'text-white font-bold' : ''}
+                >
+                  {freq}
+                </span>
+              ))}
+            </div>
+
+            {/* Tick Marks + Glowing Tuning Needle */}
+            <div className="relative h-6 flex items-center">
+              <div className="w-full h-[1px] bg-white/30" />
+              <div className="absolute inset-x-0 flex justify-between items-center pointer-events-none">
+                {[...Array(33)].map((_, i) => (
+                  <div
+                    key={i}
+                    className={`w-[1px] ${i % 8 === 0 ? 'h-3.5 bg-white/60' : 'h-1.5 bg-white/30'}`}
+                  />
+                ))}
+              </div>
+
+              <motion.div
+                className="absolute w-[3px] h-8 rounded-full"
+                style={{
+                  background: `linear-gradient(180deg, #fff, ${accentColor})`,
+                  boxShadow: `0 0 14px 3px ${accentColor}`,
+                  left: cassette ? '72%' : '18%',
+                }}
+                animate={
+                  isPlaying
+                    ? { opacity: [0.85, 1, 0.85], scaleY: [1, 1.06, 1] }
+                    : cassette
+                    ? {}
+                    : { left: ['15%', '82%', '15%'] }
+                }
+                transition={
+                  isPlaying
+                    ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }
+                    : { duration: 4, repeat: Infinity, ease: 'easeInOut' }
+                }
+              />
+            </div>
+          </div>
+
+          {/* Lower Control Deck: Speaker Grille + Branding + Rotary Volume Knob */}
+          <div className="flex items-center justify-between gap-4 pt-1">
+            {/* Wide Horizontal Speaker Grille */}
+            <div
+              className="flex-1 rounded-xl p-2.5 flex flex-col gap-[4.5px] relative overflow-hidden"
+              style={{
+                background: 'rgba(10, 8, 14, 0.42)',
+                border: '1px solid rgba(255, 255, 255, 0.14)',
+                boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.45)',
+              }}
+            >
+              {[...Array(6)].map((_, i) => (
                 <div
                   key={i}
-                  className="absolute w-px h-full bg-white"
-                  style={{ left: `${i * 5}%` }}
+                  className="h-[3.5px] w-full rounded-full bg-black/55 border-b border-white/15"
                 />
               ))}
             </div>
-            
-            <div className="relative">
-              <div className="text-purple-400 font-mono text-lg tracking-wider">
-                {cassette ? '98.7 FM' : '87.5 FM'}
-              </div>
-              <div className="text-gray-400 text-xs truncate mt-1 font-mono">
-                {cassette?.title || 'Tuning...'}
-              </div>
+
+            {/* Center Rewindly Badge */}
+            <div className="flex flex-col items-center gap-1 px-1">
+              <span className="text-[10px] font-bold tracking-[0.22em] text-white/75">
+                REWINDLY
+              </span>
+              <span className="text-[8px] tracking-widest text-white/45 uppercase">
+                AM / FM
+              </span>
             </div>
 
-            {/* Frequency indicator light */}
-            <motion.div 
-              className="absolute right-2 top-2 w-2 h-2 rounded-full"
-              style={{ backgroundColor: accentColor }}
-              animate={cassette ? {
-                opacity: [1, 0.4, 1]
-              } : {
-                opacity: 0.2
-              }}
-              transition={{
-                duration: 1,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            />
-          </div>
-          
-          {/* Enhanced speaker grill */}
-          <div className="w-16 h-16 rounded-full bg-gray-900/40 relative overflow-hidden">
-            {/* Speaker cone effect */}
-            <motion.div 
-              className="absolute inset-2 rounded-full"
-              style={{
-                background: `radial-gradient(circle at 40% 40%, 
-                  ${accentColor}20, 
-                  ${playerColor}90
-                )`,
-                border: `1px solid ${accentColor}30`
-              }}
-              animate={cassette ? {
-                scale: [1, 1.05, 1],
-                opacity: [0.7, 1, 0.7]
-              } : {}}
-              transition={{
-                duration: 0.5,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            />
-            
-            {/* Speaker grill pattern */}
-            <div className="absolute inset-0 opacity-20" 
-              style={{
-                backgroundImage: `radial-gradient(${accentColor}50 1px, transparent 1px)`,
-                backgroundSize: '4px 4px'
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Enhanced tuning slider */}
-        <div className="bg-gray-900/40 rounded-lg p-4 mb-4 relative">
-          {/* Frequency markers */}
-          <div className="absolute inset-x-4 top-2 flex justify-between">
-            {['87.5', '92.0', '96.5', '101.0', '105.5'].map((freq) => (
-              <span key={freq} className="text-xs text-gray-400 font-mono">{freq}</span>
-            ))}
-          </div>
-
-          <div className="relative mt-4">
-            {/* Tuning bar with gradient */}
-            <div 
-              className="absolute left-0 right-0 h-1"
-              style={{
-                background: `linear-gradient(to right, ${playerColor}60, ${accentColor}60, ${playerColor}60)`
-              }}
-            />
-
-            {/* Tuning indicator */}
-            <motion.div
-              className="absolute w-4 h-8 rounded"
-              style={{
-                background: `linear-gradient(to bottom, ${accentColor}, ${playerColor})`,
-                boxShadow: `0 0 10px ${accentColor}60`,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                left: cassette ? '70%' : '10%'
-}}
-              animate={cassette ? {} : {
-                x: [0, 100, 200, 300, 0],
-                transition: { 
-                  duration: 3, 
-                  repeat: Infinity,
-                  ease: "easeInOut"
-                }
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Controls with vintage styling */}
-        <div className="flex justify-between items-center">
-          {/* Volume knob with metallic effect */}
-          <motion.div 
-            className="w-12 h-12 rounded-full relative cursor-pointer"
-            style={{
-              background: `linear-gradient(135deg, ${accentColor}40, ${playerColor}90)`,
-              boxShadow: `0 2px 4px ${playerColor}40`
-            }}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            {/* Knob indicator */}
-            <div 
-              className="absolute inset-0 rounded-full"
-              style={{
-                background: `conic-gradient(
-                  from -45deg,
-                  ${accentColor}20,
-                  ${accentColor}60,
-                  ${accentColor}20
-                )`
-              }}
-            />
-            <div 
-              className="absolute left-1/2 top-0 w-0.5 h-2 bg-white/80"
-              style={{
-                transform: `translateX(-50%) rotate(${knobAngle}deg)`,
-                transformOrigin: '50% 80%'
-              }}
-            />
-            {/* Hidden range input for volume */}
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={volume}
-              onChange={e => onVolumeChange?.(parseFloat(e.target.value))}
-              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-              aria-label="Volume"
-            />
-          </motion.div>
-
-          {/* Play/Pause button */}
-          <motion.button
-            className="w-12 h-12 rounded-full flex items-center justify-center bg-gray-900/60 border border-white/10 shadow-lg mx-2"
-            style={{ color: accentColor }}
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={onPlayPause}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-          >
-            <PlayPauseIcon playing={isPlaying} />
-          </motion.button>
-
-          {/* Preset buttons with improved styling */}
-          <div className="flex gap-2">
-            {[1, 2, 3, 4].map(num => (
-              <motion.button
-                key={num}
-                className={`w-8 h-8 rounded-lg relative overflow-hidden`}
+            {/* Brushed Metallic Rotary Volume Knob */}
+            <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0">
+              <div
+                className="w-13 h-13 rounded-full relative flex items-center justify-center shadow-lg"
                 style={{
-                  background: cassette && num === 1 
-                    ? `linear-gradient(135deg, ${accentColor}80, ${playerColor}80)`
-                    : 'rgba(17, 24, 39, 0.4)',
-                  boxShadow: cassette && num === 1 
-                    ? `0 0 10px ${accentColor}40` 
-                    : 'none'
+                  width: 52,
+                  height: 52,
+                  background: 'conic-gradient(from 45deg, #e5e7eb, #9ca3af, #f3f4f6, #6b7280, #e5e7eb)',
+                  border: '2px solid rgba(255,255,255,0.7)',
+                  boxShadow: '0 6px 14px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.85)',
                 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
               >
-                <span className="relative z-10 text-white text-sm font-medium">
-                  {num}
-                </span>
-                {/* Button highlight effect */}
-                <motion.div
-                  className="absolute inset-0 opacity-20"
-                  animate={cassette && num === 1 ? {
-                    opacity: [0.2, 0.4, 0.2]
-                  } : {}}
-                  transition={{
-                    duration: 1.5,
-                    repeat: Infinity
-                  }}
+                <div
+                  className="w-[2.5px] h-4 bg-gray-800/85 rounded-full origin-bottom"
                   style={{
-                    background: `linear-gradient(135deg, transparent, ${accentColor}50)`
+                    transform: `translateY(-5px) rotate(${knobAngle}deg)`,
+                    transformOrigin: '50% 100%',
                   }}
                 />
-              </motion.button>
-            ))}
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={volume}
+                onChange={(e) => onVolumeChange?.(parseFloat(e.target.value))}
+                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                aria-label="Volume"
+              />
+            </div>
           </div>
-
-          {/* Power button */}
-          <motion.div 
-            className="w-12 h-12 rounded-full bg-gray-900/40 relative"
-            style={{
-              border: `1px solid ${accentColor}30`
-            }}
-          >
-            <motion.div 
-              className={`absolute left-1/2 top-1/2 w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full`}
-              style={{
-                backgroundColor: cassette ? accentColor : '#4b5563',
-                boxShadow: cassette 
-                  ? `0 0 10px ${accentColor}60` 
-                  : 'none'
-              }}
-              animate={cassette ? {
-                opacity: [1, 0.7, 1]
-              } : {}}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity
-              }}
-            />
-          </motion.div>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }

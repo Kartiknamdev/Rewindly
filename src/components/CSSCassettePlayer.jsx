@@ -1,240 +1,162 @@
-import React, { useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from 'react';
+import { motion } from 'framer-motion';
+import { GlassPlayerShell } from './players/GlassPlayerShell';
 
-export function CSSCassettePlayer({ 
-  playerColor = '#333', 
-  accentColor = '#666',
+const triggerHaptic = () => {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(12);
+  }
+};
+
+export function CSSCassettePlayer({
+  playerColor = '#e11d74',
+  accentColor = '#f472b6',
   cassette,
+  isPlaying = false,
   onPlayPause,
   onPrevious,
   onNext,
-  isPlaying,
-  onVolumeChange,
-  volume = 0.5,
   isSaved,
   onSaveToggle,
   children
 }) {
-  const [volumeVisible, setVolumeVisible] = useState(false);
-  const volumeTimeout = useRef(null);
-
-  const showVolumeSlider = () => {
-    setVolumeVisible(true);
-    if (volumeTimeout.current) clearTimeout(volumeTimeout.current);
-    volumeTimeout.current = setTimeout(() => {
-      setVolumeVisible(false);
-    }, 2000);
+  const handleKeyPress = (action) => {
+    triggerHaptic();
+    action?.();
   };
 
+  const keyStyle = (pressed) => ({
+    background: pressed
+      ? `linear-gradient(180deg, rgba(255,255,255,0.14) 0%, ${playerColor}44 55%, rgba(12,10,18,0.8) 100%)`
+      : `linear-gradient(180deg, rgba(255,255,255,0.22) 0%, ${playerColor}4d 55%, rgba(18,14,24,0.72) 100%)`,
+    backdropFilter: 'blur(12px)',
+    border: '1px solid rgba(255,255,255,0.2)',
+    borderBottom: 'none',
+    boxShadow: pressed
+      ? 'inset 0 1px 3px rgba(0,0,0,0.5)'
+      : 'inset 0 1px 0 rgba(255,255,255,0.32)',
+  });
+
   return (
-    <motion.div 
-      className="relative w-96 h-64 rounded-2xl shadow-2xl overflow-hidden"
-      style={{
-        background: `linear-gradient(135deg, ${playerColor}, ${accentColor}80)`,
-        boxShadow: `0 0 30px ${playerColor}40`,
-      }}
-      initial={{ scale: 0.95, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.3 }}
-    >
-      {/* Custom Play/Pause Switch - ensure it's above the main body and always visible */}
-      <style>{`
-        .css-cassette-switch { font-size: 17px; position: absolute; top: 1rem; right: 1rem; z-index: 25; }
-        .css-cassette-switch .cb { opacity: 0; width: 0; height: 0; }
-        .css-cassette-toggle {
-          position: absolute; cursor: pointer; width: 5em; height: 2.5em;
-          background: ${playerColor}; border-radius: 0.1em; transition: 0.4s;
-          font-weight: 700; overflow: hidden;
-          box-shadow: -0.3em 0 0 0 ${playerColor}, -0.3em 0.3em 0 0 ${playerColor},
-            0.3em 0 0 0 ${playerColor}, 0.3em 0.3em 0 0 ${playerColor}, 0 0.3em 0 0 ${playerColor};
-        }
-        .css-cassette-toggle > .left, .css-cassette-toggle > .right {
-          position: absolute; display: flex; width: 50%; height: 88%; background: #f3f3f3;
-          align-items: center; justify-content: center; bottom: 0; transition: all 150ms;
-          border-radius: 0.1em;
-        }
-        .css-cassette-toggle > .left {
-          color: ${isPlaying ? 'rgb(206,206,206)' : playerColor}; left: 0; transform-origin: right;
-          transform: ${isPlaying ? 'rotateX(10deg) rotateY(45deg)' : 'rotateX(10deg)'};
-        }
-        .css-cassette-toggle > .right {
-          color: ${isPlaying ? accentColor : 'rgb(206,206,206)'}; right: 1px; transform-origin: left;
-          transform: ${isPlaying ? 'rotateX(10deg) rotateY(0deg)' : 'rotateX(10deg) rotateY(-45deg)'};
-        }
-        .css-cassette-toggle > .left::before, .css-cassette-toggle > .right::before {
-          position: absolute; content: ""; width: 100%; height: 100%; background: rgb(206,206,206);
-        }
-        .css-cassette-toggle > .left::before { left: 0; top: 0; transform-origin: center left; transform: rotateY(90deg); }
-        .css-cassette-toggle > .right::before { right: 0; top: 0; transform-origin: center right; transform: rotateY(-90deg); }
-        .css-cassette-toggle > .left::after, .css-cassette-toggle > .right::after {
-          position: absolute; content: ""; width: 100%; height: 100%; background: rgb(112,112,112);
-        }
-        .css-cassette-toggle > .left::after { left: 0; bottom: 0; transform-origin: center bottom; transform: rotateX(90deg); }
-        .css-cassette-toggle > .right::after { right: 0; bottom: 0; transform-origin: center bottom; transform: rotateX(90deg); }
-      `}</style>
-      <label className="css-cassette-switch select-none">
-        <input
-          type="checkbox"
-          className="cb"
-          checked={isPlaying}
-          onChange={onPlayPause}
-          aria-label={isPlaying ? 'Pause' : 'Play'}
-        />
-        <span className="css-cassette-toggle">
-          <span className="left">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" style={{zIndex:1}}><rect x="5" y="4" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="4" height="14" rx="1.5" fill="currentColor"/></svg>
-          </span>
-          <span className="right">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" style={{zIndex:1}}><path d="M7 5v12l9-6z"/></svg>
-          </span>
-        </span>
-      </label>
-      {/* Main body with glass effect */}
-      <div className="absolute inset-2 bg-gray-900/20 backdrop-blur-sm rounded-xl p-6 z-10">
-        {/* Display Screen */}
-        <div className="h-16 bg-gray-900/60 rounded-lg overflow-hidden mb-4 flex items-center justify-between px-4">
-          <div className="flex-1 overflow-hidden">
-            <div className="text-white text-lg font-medium truncate">
-              {cassette?.title || 'No Cassette'}
-            </div>
-            <div className="text-gray-400 text-sm truncate">
-              {cassette?.artist || 'Insert a cassette to begin'}
-            </div>
-          </div>
-          {cassette && (
-            <motion.button
-              onClick={onSaveToggle}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className={`p-2 rounded-full transition-colors ${
-                isSaved ? 'text-red-500' : 'text-white/70'
-              } hover:bg-white/10`}
-              aria-label={isSaved ? 'Remove from saved' : 'Save track'}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-6 w-6"
-                viewBox="0 0 24 24"
-                fill={isSaved ? 'currentColor' : 'none'}
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-              </svg>
-            </motion.button>
-          )}
-        </div>
-        
-        {/* Cassette Slot with animation */}
-        <div className="relative h-32 bg-gray-900/40 rounded-lg mb-4 overflow-hidden">
-          {/* Slot details */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="absolute top-0 left-0 right-0 h-6 bg-gray-900/40" />
-            <div className="absolute bottom-0 left-0 right-0 h-6 bg-gray-900/40" />
+    <div className="relative pt-2.5 select-none">
+      {/* Slim, Flush Top-Edge Mechanical Deck Keys */}
+      <div className="relative z-0 flex items-end gap-1 px-8 -mb-[2px]">
+        {/* Previous / Rewind Key */}
+        <motion.button
+          type="button"
+          onClick={() => handleKeyPress(onPrevious)}
+          whileTap={{ y: 2.5, scale: 0.98 }}
+          transition={{ type: 'spring', stiffness: 550, damping: 30 }}
+          aria-label="Previous track"
+          className="group touch-manipulation relative min-w-[44px] h-[15px] sm:h-[17px] px-2.5 rounded-t-[5px] flex items-center justify-center text-white/35 hover:text-white/70 transition-colors cursor-pointer"
+          style={keyStyle(false)}
+        >
+          <span className="absolute -top-3 inset-x-0 bottom-0" aria-hidden="true" />
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-2.5 w-2.5 drop-shadow-[0_-1px_0_rgba(0,0,0,0.45)]" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M8.445 14.832A1 1 0 0010 14v-2.798l5.445 3.63A1 1 0 0017 14V6a1 1 0 00-1.555-.832L10 8.798V6a1 1 0 00-1.555-.832l-6 4a1 1 0 000 1.664l6 4z" />
+          </svg>
+        </motion.button>
+
+        {/* Play Key (latches flush when playing) */}
+        <motion.button
+          type="button"
+          onClick={() => handleKeyPress(onPlayPause)}
+          animate={{ y: isPlaying ? 2.5 : 0 }}
+          whileTap={{ y: 3.5, scale: 0.98 }}
+          transition={{ type: 'spring', stiffness: 550, damping: 30 }}
+          aria-label="Play"
+          className={`group touch-manipulation relative min-w-[52px] h-[17px] sm:h-[19px] px-3 rounded-t-[5px] flex items-center justify-center transition-colors cursor-pointer ${
+            isPlaying ? 'text-white/50' : 'text-white/35 hover:text-white/70'
+          }`}
+          style={keyStyle(isPlaying)}
+        >
+          <span className="absolute -top-3 inset-x-0 bottom-0" aria-hidden="true" />
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 drop-shadow-[0_-1px_0_rgba(0,0,0,0.45)]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </motion.button>
+
+        {/* Pause Key (latches flush when paused with cassette loaded) */}
+        <motion.button
+          type="button"
+          onClick={() => handleKeyPress(onPlayPause)}
+          animate={{ y: !isPlaying && cassette ? 2 : 0 }}
+          whileTap={{ y: 3.5, scale: 0.98 }}
+          transition={{ type: 'spring', stiffness: 550, damping: 30 }}
+          aria-label="Pause"
+          className={`group touch-manipulation relative min-w-[46px] h-[15px] sm:h-[17px] px-2.5 rounded-t-[5px] flex items-center justify-center transition-colors cursor-pointer ${
+            !isPlaying && cassette ? 'text-white/45' : 'text-white/35 hover:text-white/70'
+          }`}
+          style={keyStyle(!isPlaying && Boolean(cassette))}
+        >
+          <span className="absolute -top-3 inset-x-0 bottom-0" aria-hidden="true" />
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-2.5 w-2.5 drop-shadow-[0_-1px_0_rgba(0,0,0,0.45)]" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+        </motion.button>
+
+        {/* Next / Fast-Forward Key */}
+        <motion.button
+          type="button"
+          onClick={() => handleKeyPress(onNext)}
+          whileTap={{ y: 2.5, scale: 0.98 }}
+          transition={{ type: 'spring', stiffness: 550, damping: 30 }}
+          aria-label="Next track"
+          className="group touch-manipulation relative min-w-[44px] h-[15px] sm:h-[17px] px-2.5 rounded-t-[5px] flex items-center justify-center text-white/35 hover:text-white/70 transition-colors cursor-pointer"
+          style={keyStyle(false)}
+        >
+          <span className="absolute -top-3 inset-x-0 bottom-0" aria-hidden="true" />
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-2.5 w-2.5 drop-shadow-[0_-1px_0_rgba(0,0,0,0.45)]" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M4.555 5.168A1 1 0 003 6v8a1 1 0 001.555.832L10 11.202V14a1 1 0 001.555.832l6-4a1 1 0 000-1.664l-6-4A1 1 0 0010 6v2.798L4.555 5.168z" />
+          </svg>
+        </motion.button>
+      </div>
+
+      <div className="relative z-10">
+        <GlassPlayerShell
+          playerColor={playerColor}
+          accentColor={accentColor}
+          cassette={cassette}
+          isSaved={isSaved}
+          onSaveToggle={onSaveToggle}
+        >
+          {/* Recessed Translucent Cassette Bay */}
+          <div
+            className="relative h-40 sm:h-44 rounded-2xl overflow-hidden flex items-center justify-center"
+            style={{
+              background: `radial-gradient(circle at 50% 45%, ${playerColor}28 0%, rgba(10, 8, 14, 0.48) 72%, rgba(8, 6, 12, 0.68) 100%)`,
+              border: '1px solid rgba(255, 255, 255, 0.18)',
+              boxShadow:
+                'inset 0 2px 16px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.12)',
+            }}
+          >
+            {/* Subtle circular optical ring behind cassette */}
+            <div
+              className="absolute w-52 h-52 rounded-full pointer-events-none opacity-25"
+              style={{
+                border: '1px solid rgba(255,255,255,0.22)',
+                boxShadow: `0 0 30px ${playerColor}33 inset`,
+              }}
+            />
+
             {!cassette && (
-              <motion.div 
-                className="text-gray-500 text-sm"
+              <motion.div
+                className="text-white/45 text-sm pointer-events-none"
                 initial={false}
-                animate={{ opacity: 0.5 }}
+                animate={{ opacity: 0.65 }}
               >
                 Click a cassette to play
               </motion.div>
             )}
-          </div>
-          
-          {/* This is where the cassette will animate to */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            {children}
-          </div>
-        </div>
-        
-        {/* Control Panel */}
-        <div className="flex justify-between items-center">
-          {/* Transport Controls */}
-          <div className="flex items-center gap-3">
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-10 h-10 rounded-full bg-gray-900/40 text-white flex items-center justify-center hover:bg-gray-900/60"
-              onClick={onPrevious}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M8.445 14.832A1 1 0 0010 14v-2.798l5.445 3.63A1 1 0 0017 14V6a1 1 0 00-1.555-.832L10 8.798V6a1 1 0 00-1.555-.832l-6 4a1 1 0 000 1.664l6 4z" />
-              </svg>
-            </motion.button>
-            
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-12 h-12 rounded-full bg-gray-900/40 text-white flex items-center justify-center hover:bg-gray-900/60"
-              onClick={onPlayPause}
-            >
-              {isPlaying ? (
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6" />
-                </svg>
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                </svg>
-              )}
-            </motion.button>
-            
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-10 h-10 rounded-full bg-gray-900/40 text-white flex items-center justify-center hover:bg-gray-900/60"
-              onClick={onNext}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M4.555 5.168A1 1 0 003 6v8a1 1 0 001.555.832L10 11.202V14a1 1 0 001.555.832l6-4a1 1 0 000-1.664l-6-4A1 1 0 0010 6v2.798L4.555 5.168z" />
-              </svg>
-            </motion.button>
-          </div>
 
-          {/* Volume Control */}
-          <div className="relative">
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-10 h-10 rounded-full bg-gray-900/40 text-white flex items-center justify-center hover:bg-gray-900/60"
-              onClick={showVolumeSlider}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15.536a5 5 0 001.414 1.414m2.828-9.9a9 9 0 012.828-2.828" />
-              </svg>
-            </motion.button>
-
-            <AnimatePresence>
-              {volumeVisible && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                  className="absolute bottom-full right-0 mb-2 bg-gray-900/80 backdrop-blur-sm rounded-lg p-3 w-32"
-                >
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value={volume}
-                    onChange={(e) => {
-                      onVolumeChange(parseFloat(e.target.value));
-                      showVolumeSlider(); // Reset the hide timer
-                    }}
-                    className="w-full"
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {/* Cassette slot */}
+            <div className="relative z-10 flex items-center justify-center sm:scale-[1.12] transition-transform">
+              {children}
+            </div>
           </div>
-        </div>
+        </GlassPlayerShell>
       </div>
-    </motion.div>
+    </div>
   );
 }

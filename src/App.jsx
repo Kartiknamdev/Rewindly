@@ -56,8 +56,8 @@ function ColorControl({ label, color, onChange }) {
       <label className="text-white text-sm">{label}</label>
       <div className="relative group">
         <div className="absolute -inset-0.5 bg-purple-500/20 rounded-lg blur opacity-75 group-hover:opacity-100 transition" />
-        <input 
-          type="color" 
+        <input
+          type="color"
           value={color}
           onChange={onChange}
           className="w-10 h-10 cursor-pointer rounded bg-transparent relative"
@@ -135,11 +135,13 @@ function App() {
       }
       return [...prev, track];
     });
-    // Set the selected track as current and start playing
-    setSelectedCassette(track);
+    // Start audio immediately, and mount into player on next frame so the tape flies in from the shelf
     setCurrentTrack(track);
     setIsPlaying(true);
     setIsSearchOpen(false);
+    setTimeout(() => {
+      setSelectedCassette(track);
+    }, 50);
   };
 
   const handleOpenPostcard = (trackToShare) => {
@@ -261,15 +263,15 @@ function App() {
     setSavedTracks(prev => {
       const isAlreadySaved = prev.some(t => t.id === track.id);
       if (isAlreadySaved) {
-        addToast({ 
-          message: `Removed ${track.title} from playlist`, 
+        addToast({
+          message: `Removed ${track.title} from playlist`,
           type: 'info',
           duration: 2000
         });
         return prev.filter(t => t.id !== track.id);
       } else {
-        addToast({ 
-          message: `Added ${track.title} to playlist`, 
+        addToast({
+          message: `Added ${track.title} to playlist`,
           type: 'success',
           duration: 2000
         });
@@ -281,10 +283,10 @@ function App() {
   const handleUpdateTrackLabel = (trackId, newTitle) => {
     // Update cassettes queue
     setCassettes(prev => prev.map(c => c.id === trackId ? { ...c, title: newTitle } : c));
-    
+
     // Update saved tracks (mixtapes)
     setSavedTracks(prev => prev.map(t => t.id === trackId ? { ...t, title: newTitle } : t));
-    
+
     // Update current playing track states
     if (currentTrack?.id === trackId) {
       setCurrentTrack(prev => prev ? { ...prev, title: newTitle } : null);
@@ -405,16 +407,16 @@ function App() {
       });
       return;
     }
-    
+
     // Replace cassettes on the shelf with mixtape tracks
     setCassettes(mixtape.tracks);
-    
+
     // Load and play the first track
     const firstTrack = mixtape.tracks[0];
     setSelectedCassette(firstTrack);
     setCurrentTrack(firstTrack);
     setIsPlaying(true);
-    
+
     addToast({
       message: `Loaded mixtape "${mixtape.name}" onto your shelf!`,
       type: 'success',
@@ -424,8 +426,8 @@ function App() {
 
   const handleThemeChange = (newTheme) => {
     setPlayerTheme(newTheme);
-    addToast({ 
-      message: `Theme changed to ${newTheme}`, 
+    addToast({
+      message: `Theme changed to ${newTheme}`,
       type: 'info',
       duration: 1500
     });
@@ -442,9 +444,9 @@ function App() {
         <div className="flex flex-col items-center justify-center w-full h-full min-h-[24rem]">
           <div
             className="bg-gray-900/80 rounded-2xl shadow-2xl p-8 max-w-lg text-center border border-white/10"
-            style={{backdropFilter: 'blur(8px)'}}
+            style={{ backdropFilter: 'blur(8px)' }}
           >
-            <h2 className="text-2xl font-bold mb-4 text-white" style={{color: accentColor}}>Welcome to Rewindly!</h2>
+            <h2 className="text-2xl font-bold mb-4 text-white" style={{ color: accentColor }}>Welcome to Rewindly!</h2>
             <p className="text-gray-200 mb-3">Your retro-inspired music player. Here’s how to get started:</p>
             <ul className="text-left text-gray-300 mb-4 space-y-2">
               <li><b>🔍 Search:</b> Click the <b>search</b> icon (top left) to find and add tracks.</li>
@@ -452,11 +454,11 @@ function App() {
               <li><b>📼 Cassettes:</b> Your searched tracks appear as cassettes. Click a cassette to play it.</li>
               <li><b>🎨 Themes:</b> Switch player themes and colors using the bottom right controls.</li>
               <li><b>🔊 Controls:</b> Use the bottom bar to play, pause, skip, and adjust volume.</li>
-               <li><b>Note :</b> The songs played are preview songs</li>
+              <li><b>Note :</b> The songs played are preview songs</li>
             </ul>
             <button
               className="mt-2 px-6 py-2 rounded-lg font-semibold text-white shadow bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500 hover:brightness-110 transition"
-              style={{background: `linear-gradient(90deg, ${playerColor}, ${accentColor})`}}
+              style={{ background: `linear-gradient(90deg, ${playerColor}, ${accentColor})` }}
               onClick={() => setShowTutorial(false)}
             >
               Got it!
@@ -487,12 +489,12 @@ function App() {
     const desktopScale = !isDesktop
       ? 1
       : bothClosed
-      ? 1.32
-      : oneClosed
-      ? 1.15
-      : viewportWidth >= 1280
-      ? 1.08
-      : 1;
+        ? 1.32
+        : oneClosed
+          ? 1.15
+          : viewportWidth >= 1280
+            ? 1.08
+            : 1;
 
     const wrapWithScale = (node) => (
       <motion.div
@@ -557,29 +559,29 @@ function App() {
   const themeIcons = {
     cassette: (
       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <rect x="2" y="6" width="20" height="12" rx="2" strokeWidth="2"/>
-        <circle cx="8" cy="12" r="2" strokeWidth="2"/>
-        <circle cx="16" cy="12" r="2" strokeWidth="2"/>
-        <line x1="8" y1="12" x2="16" y2="12" strokeWidth="2"/>
+        <rect x="2" y="6" width="20" height="12" rx="2" strokeWidth="2" />
+        <circle cx="8" cy="12" r="2" strokeWidth="2" />
+        <circle cx="16" cy="12" r="2" strokeWidth="2" />
+        <line x1="8" y1="12" x2="16" y2="12" strokeWidth="2" />
       </svg>
     ),
     walkman: (
       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <rect x="4" y="2" width="16" height="20" rx="2" strokeWidth="2"/>
-        <circle cx="12" cy="14" r="3" strokeWidth="2"/>
-        <line x1="8" y1="7" x2="16" y2="7" strokeWidth="2"/>
+        <rect x="4" y="2" width="16" height="20" rx="2" strokeWidth="2" />
+        <circle cx="12" cy="14" r="3" strokeWidth="2" />
+        <line x1="8" y1="7" x2="16" y2="7" strokeWidth="2" />
       </svg>
     ),
     radio: (
       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <rect x="2" y="6" width="20" height="12" rx="2" strokeWidth="2"/>
-        <circle cx="6" cy="12" r="2" strokeWidth="2"/>
-        <path d="M12 9v6M16 9v6" strokeWidth="2"/>
+        <rect x="2" y="6" width="20" height="12" rx="2" strokeWidth="2" />
+        <circle cx="6" cy="12" r="2" strokeWidth="2" />
+        <path d="M12 9v6M16 9v6" strokeWidth="2" />
       </svg>
     ),
     speaker: (
       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-        <path d="M12 6v12m0-12c2 1 4 1 6 0m-6 12c2-1 4-1 6 0M6 6c2 1 4 1 6 0M6 18c2-1 4-1 6 0" strokeWidth="2"/>
+        <path d="M12 6v12m0-12c2 1 4 1 6 0m-6 12c2-1 4-1 6 0M6 6c2 1 4 1 6 0M6 18c2-1 4-1 6 0" strokeWidth="2" />
       </svg>
     ),
     vinyl: (
@@ -594,7 +596,7 @@ function App() {
   };
 
   const handleThemeClick = () => {
-    const themes = ['cassette','walkman', 'radio', 'speaker', 'vinyl'];
+    const themes = ['cassette', 'walkman', 'radio', 'speaker', 'vinyl'];
     const currentIndex = themes.indexOf(playerTheme);
     const nextIndex = (currentIndex + 1) % themes.length;
     handleThemeChange(themes[nextIndex]);
@@ -603,16 +605,16 @@ function App() {
   return (
     <ErrorBoundary>
       <LayoutGroup>
-        <motion.div 
+        <motion.div
           className="min-h-screen overflow-hidden relative"
           initial={{ opacity: 0 }}
-          animate={{ 
+          animate={{
             opacity: 1,
-            background: backgroundMode === 'gradient' 
+            background: backgroundMode === 'gradient'
               ? `radial-gradient(ellipse at 50% 30%, ${playerColor}45 0%, ${accentColor}25 45%, #080c14 100%)`
               : `radial-gradient(circle at center, ${playerColor}20, rgba(17, 24, 39, 1))`
           }}
-          transition={{ 
+          transition={{
             opacity: { duration: 0.5 },
             background: { duration: 0.8 }
           }}
@@ -636,12 +638,12 @@ function App() {
 
           {/* Animated Vibrant Fluid Music Waves & Glowing Mesh Aurora (Gradient Mode) */}
           {backgroundMode === 'gradient' && (
-            <div 
+            <div
               className="fixed inset-0 w-full h-full z-0 pointer-events-none select-none overflow-hidden"
               aria-hidden="true"
             >
               {/* Vibrant Ambient Mesh Orbs */}
-              <motion.div 
+              <motion.div
                 className="absolute -top-[250px] -left-[200px] w-[900px] h-[900px] rounded-full opacity-75 blur-[90px]"
                 style={{
                   background: `radial-gradient(circle, ${playerColor}cc 0%, ${accentColor}66 50%, transparent 80%)`
@@ -658,7 +660,7 @@ function App() {
                 }}
               />
 
-              <motion.div 
+              <motion.div
                 className="absolute -bottom-[250px] -right-[200px] w-[950px] h-[950px] rounded-full opacity-70 blur-[100px]"
                 style={{
                   background: `radial-gradient(circle, ${accentColor}bb 0%, ${playerColor}55 55%, transparent 85%)`
@@ -676,7 +678,7 @@ function App() {
                 }}
               />
 
-              <motion.div 
+              <motion.div
                 className="absolute top-[20%] left-[20%] w-[700px] h-[700px] rounded-full opacity-55 blur-[80px]"
                 style={{
                   background: `radial-gradient(circle, ${playerColor}aa 0%, ${accentColor}44 60%, transparent 85%)`
@@ -721,7 +723,7 @@ function App() {
                   </defs>
 
                   {/* Wave Ribbon 1 (Upper Fluid Layer) */}
-                  <motion.path 
+                  <motion.path
                     d="M0,320 C320,160 540,480 880,240 C1160,100 1340,360 1440,280 L1440,900 L0,900 Z"
                     fill="url(#fullWaveGrad1)"
                     animate={{
@@ -739,7 +741,7 @@ function App() {
                   />
 
                   {/* Wave Ribbon 2 (Lower Fluid Swell) */}
-                  <motion.path 
+                  <motion.path
                     d="M0,520 C380,720 620,380 940,640 C1220,440 1360,680 1440,580 L1440,900 L0,900 Z"
                     fill="url(#fullWaveGrad2)"
                     animate={{
@@ -811,7 +813,7 @@ function App() {
             {/* Top Navigation Bar */}
             <div className="fixed top-0 left-0 right-0 p-2.5 sm:p-4 pt-8 sm:pt-6 flex items-center justify-between z-50">
               {/* Left Side - Unified Glass Pill Bar Capsule */}
-              <div 
+              <div
                 className="flex items-center p-0.5 sm:p-1 rounded-full border border-white/15 shadow-xl backdrop-blur-md transition-all duration-300 relative"
                 style={{
                   background: `linear-gradient(135deg, ${playerColor}30, ${accentColor}20)`,
@@ -822,18 +824,17 @@ function App() {
                 <div className="relative">
                   <motion.button
                     ref={playlistToggleRef}
-                    className={`p-1.5 sm:p-2 px-2.5 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 transition-all relative ${
-                      isPlaylistOpen 
-                        ? 'text-white font-bold shadow-md' 
-                        : 'text-white/80 hover:text-white hover:bg-white/10'
-                    }`}
+                    className={`p-1.5 sm:p-2 px-2.5 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 transition-all relative ${isPlaylistOpen
+                      ? 'text-white font-bold shadow-md'
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                      }`}
                     style={
-                      isPlaylistOpen 
-                        ? { 
-                            background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
-                            border: `1px solid ${accentColor}80`,
-                            boxShadow: `0 0 12px ${accentColor}50, inset 0 0 8px ${accentColor}30`,
-                          } 
+                      isPlaylistOpen
+                        ? {
+                          background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
+                          border: `1px solid ${accentColor}80`,
+                          boxShadow: `0 0 12px ${accentColor}50, inset 0 0 8px ${accentColor}30`,
+                        }
                         : {}
                     }
                     whileHover={{ scale: 1.05 }}
@@ -919,7 +920,7 @@ function App() {
               </motion.h1>
 
               {/* Right Side - Unified Glass Pill Bar Capsule */}
-              <div 
+              <div
                 className="flex items-center p-0.5 sm:p-1 rounded-full border border-white/15 shadow-xl backdrop-blur-md transition-all duration-300 relative"
                 style={{
                   background: `linear-gradient(135deg, ${playerColor}30, ${accentColor}20)`,
@@ -929,18 +930,17 @@ function App() {
                 {/* Cassettes / Shelf Button */}
                 <div className="relative">
                   <motion.button
-                    className={`p-1.5 sm:p-2 px-2.5 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 transition-all relative ${
-                      isShelfOpen 
-                        ? 'text-white font-bold shadow-md' 
-                        : 'text-white/80 hover:text-white hover:bg-white/10'
-                    }`}
+                    className={`p-1.5 sm:p-2 px-2.5 sm:px-3 rounded-full flex items-center gap-1 sm:gap-1.5 transition-all relative ${isShelfOpen
+                      ? 'text-white font-bold shadow-md'
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                      }`}
                     style={
-                      isShelfOpen 
-                        ? { 
-                            background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
-                            border: `1px solid ${accentColor}80`,
-                            boxShadow: `0 0 12px ${accentColor}50, inset 0 0 8px ${accentColor}30`,
-                          } 
+                      isShelfOpen
+                        ? {
+                          background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
+                          border: `1px solid ${accentColor}80`,
+                          boxShadow: `0 0 12px ${accentColor}50, inset 0 0 8px ${accentColor}30`,
+                        }
                         : {}
                     }
                     whileHover={{ scale: 1.05 }}
@@ -985,7 +985,7 @@ function App() {
                     onMouseEnter={() => setHoveredButton('theme')}
                     onMouseLeave={() => setHoveredButton(null)}
                   >
-                    <motion.div 
+                    <motion.div
                       animate={{ rotate: 360 }}
                       transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
                     >
@@ -1011,21 +1011,22 @@ function App() {
             </div>
 
             {/* Main content - adjusted padding for mobile */}
-            <motion.div 
+            <motion.div
               className="min-h-screen flex items-center justify-center px-4 pt-16 pb-24 sm:p-8"
               initial={false}
-              animate={{ 
-                background: `radial-gradient(circle at center, ${playerColor}20, transparent)` 
+              animate={{
+                background: `radial-gradient(circle at center, ${playerColor}20, transparent)`
               }}
             >
               {renderPlayer()}
             </motion.div>
 
             {/* Cassette Shelf - now toggleable */}
-            <CassetteShelf 
+            <CassetteShelf
               cassettes={cassettes}
               onCassetteClick={handleCassetteClick}
               currentTrack={currentTrack}
+              inPlayerId={playerTheme === 'cassette' ? selectedCassette?.id : null}
               playerColor={playerColor}
               accentColor={accentColor}
               savedTracks={savedTracks}
@@ -1037,7 +1038,7 @@ function App() {
             />
 
             {/* Audio Player */}
-            <AudioPlayer 
+            <AudioPlayer
               ref={audioRef}
               currentTrack={currentTrack}
               isPlaying={isPlaying}
@@ -1050,7 +1051,7 @@ function App() {
 
             {/* Player Controls - now with mobile optimizations */}
             <div className="fixed bottom-0 left-0 right-0 z-50">
-              <PlayerControls 
+              <PlayerControls
                 currentTrack={currentTrack}
                 isPlaying={isPlaying}
                 onPlayPause={handlePlayPause}
@@ -1105,16 +1106,16 @@ function App() {
                 <motion.button
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all backdrop-blur-md shadow-xl text-white focus:outline-none"
                   style={
-                    backgroundMode === 'albumArt' 
-                      ? { 
-                          background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
-                          border: `1px solid ${accentColor}80`,
-                          boxShadow: `0 0 12px ${accentColor}50`,
-                        } 
-                      : { 
-                          background: 'rgba(0, 0, 0, 0.4)', 
-                          border: '1px solid rgba(255, 255, 255, 0.15)' 
-                        }
+                    backgroundMode === 'albumArt'
+                      ? {
+                        background: `linear-gradient(135deg, ${accentColor}44, ${playerColor}44)`,
+                        border: `1px solid ${accentColor}80`,
+                        boxShadow: `0 0 12px ${accentColor}50`,
+                      }
+                      : {
+                        background: 'rgba(0, 0, 0, 0.4)',
+                        border: '1px solid rgba(255, 255, 255, 0.15)'
+                      }
                   }
                   whileHover={{ scale: 1.13 }}
                   whileTap={{ scale: 0.95 }}
@@ -1200,7 +1201,7 @@ function App() {
             </AnimatePresence>
 
             {/* About Modal */}
-            <AboutModal 
+            <AboutModal
               isOpen={isAboutOpen}
               onClose={() => setIsAboutOpen(false)}
               accentColor={accentColor}

@@ -7,6 +7,7 @@ export function CassetteShelf({
   cassettes, 
   onCassetteClick, 
   currentTrack, 
+  inPlayerId,
   playerColor, 
   accentColor,
   savedTracks,
@@ -156,6 +157,14 @@ export function CassetteShelf({
                     onSaveToggle={() => onSaveToggle?.(cassette)}
                     onLabelChange={(newTitle) => onLabelChange?.(cassette.id, newTitle)}
                   />
+                ) : inPlayerId === cassette.id ? (
+                  <div
+                    className="w-48 h-32 rounded-[10px] border border-dashed border-white/15 bg-black/20 flex flex-col items-center justify-center gap-1 text-white/35 text-[11px] font-medium select-none"
+                    aria-label={`${cassette.title} is currently in player`}
+                  >
+                    <span className="truncate max-w-[160px] px-2 text-white/45">{cassette.title}</span>
+                    <span>In Player</span>
+                  </div>
                 ) : (
                   <CSSCassetteTape
                     layoutId={`cassette-${cassette.id}`}

@@ -1,23 +1,23 @@
 import React, { useEffect, useRef, forwardRef } from 'react';
 
-export const AudioPlayer = forwardRef(({ 
-  currentTrack, 
-  isPlaying, 
-  onPlayingChange, 
+export const AudioPlayer = forwardRef(({
+  currentTrack,
+  isPlaying,
+  onPlayingChange,
   onTrackEnded,
   volume = 0.5,
   playerTheme = 'cassette',
   vintageFilterEnabled = true
 }, ref) => {
-  
+
   const onTrackEndedRef = useRef(onTrackEnded);
   useEffect(() => {
     onTrackEndedRef.current = onTrackEnded;
   }, [onTrackEnded]);
-  
+
   const audioCtxRef = useRef(null);
   const sourceRef = useRef(null);
-  
+
   // Audio Nodes
   const delayNodeRef = useRef(null);
   const wowOscRef = useRef(null);
@@ -25,7 +25,7 @@ export const AudioPlayer = forwardRef(({
   const flutterOscRef = useRef(null);
   const flutterGainRef = useRef(null);
   const filterNodeRef = useRef(null);
-  
+
   // Noise Sources
   const crackleSourceRef = useRef(null);
   const crackleGainRef = useRef(null);
@@ -38,11 +38,11 @@ export const AudioPlayer = forwardRef(({
     const bufferSize = sampleRate * 3.5; // 3.5 second loop
     const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
     const data = buffer.getChannelData(0);
-    
+
     for (let i = 0; i < bufferSize; i++) {
       // Extremely low background dust crackle
       let noise = (Math.random() * 2 - 1) * 0.0035;
-      
+
       // Random sharp pop trigger
       if (Math.random() < 0.000075) {
         const popLen = Math.floor(Math.random() * 70) + 15;
@@ -66,7 +66,7 @@ export const AudioPlayer = forwardRef(({
     const bufferSize = sampleRate * 2.0; // 2.0 second loop
     const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
     const data = buffer.getChannelData(0);
-    
+
     let lastOut = 0.0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
@@ -80,26 +80,26 @@ export const AudioPlayer = forwardRef(({
   // Initialize Web Audio graph (must occur on user-interaction)
   const initWebAudio = () => {
     if (audioCtxRef.current) return;
-    
+
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
-    
+
     const ctx = new AudioContextClass();
     audioCtxRef.current = ctx;
-    
+
     const audioEl = ref.current;
     if (!audioEl) return;
-    
+
     try {
       // 1. Create Media Element Source Node
       const source = ctx.createMediaElementSource(audioEl);
       sourceRef.current = source;
-      
+
       // 2. Create Delay Node for Wow & Flutter Pitch Warp
       const delayNode = ctx.createDelay(1.0);
       delayNode.delayTime.value = 0.05; // 50ms baseline delay
       delayNodeRef.current = delayNode;
-      
+
       // Wow (Low-frequency wobble LFO)
       const wowOsc = ctx.createOscillator();
       wowOsc.frequency.value = 0.75; // ~0.75 Hz wow
@@ -110,7 +110,7 @@ export const AudioPlayer = forwardRef(({
       wowOsc.start();
       wowOscRef.current = wowOsc;
       wowGainRef.current = wowGain;
-      
+
       // Flutter (Higher frequency motor rattle LFO)
       const flutterOsc = ctx.createOscillator();
       flutterOsc.frequency.value = 6.2; // ~6.2 Hz flutter
@@ -121,17 +121,17 @@ export const AudioPlayer = forwardRef(({
       flutterOsc.start();
       flutterOscRef.current = flutterOsc;
       flutterGainRef.current = flutterGain;
-      
+
       // 3. Create BiquadFilterEQ node for sound signature shaping
       const filterNode = ctx.createBiquadFilter();
       filterNode.type = 'allpass'; // default flat filter
       filterNodeRef.current = filterNode;
-      
+
       // 4. Create Vinyl Crackle loop node
       const crackleGain = ctx.createGain();
       crackleGain.gain.value = 0;
       crackleGainRef.current = crackleGain;
-      
+
       const crackleBuffer = createCrackleBuffer(ctx);
       const crackleSource = ctx.createBufferSource();
       crackleSource.buffer = crackleBuffer;
@@ -140,12 +140,12 @@ export const AudioPlayer = forwardRef(({
       crackleGain.connect(ctx.destination);
       crackleSource.start();
       crackleSourceRef.current = crackleSource;
-      
+
       // 5. Create Tape Hiss loop node
       const hissGain = ctx.createGain();
       hissGain.gain.value = 0;
       hissGainRef.current = hissGain;
-      
+
       const hissBuffer = createHissBuffer(ctx);
       const hissSource = ctx.createBufferSource();
       hissSource.buffer = hissBuffer;
@@ -154,12 +154,12 @@ export const AudioPlayer = forwardRef(({
       hissGain.connect(ctx.destination);
       hissSource.start();
       hissSourceRef.current = hissSource;
-      
+
       // 6. Connect DSP Chain: Source -> Pitch Warp -> EQ shape -> Output
       source.connect(delayNode);
       delayNode.connect(filterNode);
       filterNode.connect(ctx.destination);
-      
+
     } catch (e) {
       console.error("Web Audio Graph initialization failed:", e);
     }
@@ -172,7 +172,7 @@ export const AudioPlayer = forwardRef(({
       ref.current.currentTime = 0; // Reset position for new track
       ref.current.volume = volume;
       ref.current.loop = false;
-      
+
       if (isPlaying) {
         initWebAudio();
         ref.current.play().catch(error => {
@@ -189,7 +189,7 @@ export const AudioPlayer = forwardRef(({
   useEffect(() => {
     if (!ref.current) return;
     if (!currentTrack?.preview) return;
-    
+
     if (isPlaying) {
       initWebAudio();
       if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
@@ -209,11 +209,11 @@ export const AudioPlayer = forwardRef(({
     if (!audioCtxRef.current) return;
     const ctx = audioCtxRef.current;
     const now = ctx.currentTime;
-    
+
     if (isPlaying && ctx.state === 'suspended') {
       ctx.resume();
     }
-    
+
     // Default DSP targets (clean high-fidelity)
     let targetWow = 0;
     let targetFlutter = 0;
@@ -223,7 +223,7 @@ export const AudioPlayer = forwardRef(({
     let filterFreq = 1000;
     let filterQ = 1.0;
     let filterGainVal = 0;
-    
+
     if (vintageFilterEnabled && isPlaying) {
       switch (playerTheme) {
         case 'vinyl':
@@ -234,7 +234,7 @@ export const AudioPlayer = forwardRef(({
           filterType = 'peaking';
           filterFreq = 85; // Slight low-end bass bump
           filterQ = 0.75;
-          filterGainVal = 2.0; 
+          filterGainVal = 2.0;
           break;
         case 'walkman':
         case 'cassette':
@@ -261,11 +261,11 @@ export const AudioPlayer = forwardRef(({
           break;
       }
     }
-    
+
     // Scale crackle and hiss volume by the user volume settings
     const finalCrackle = targetCrackle * volume;
     const finalHiss = targetHiss * volume;
-    
+
     // Smoothly apply transitions to avoid pops/clicks
     if (wowGainRef.current) {
       wowGainRef.current.gain.setTargetAtTime(targetWow, now, 0.1);
@@ -285,7 +285,7 @@ export const AudioPlayer = forwardRef(({
       filterNodeRef.current.Q.setTargetAtTime(filterQ, now, 0.1);
       filterNodeRef.current.gain.setTargetAtTime(filterGainVal, now, 0.1);
     }
-    
+
   }, [playerTheme, vintageFilterEnabled, volume, isPlaying]);
 
   // Clean up Web Audio resources on unmount

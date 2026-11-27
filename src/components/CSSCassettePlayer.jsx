@@ -123,7 +123,7 @@ export function CSSCassettePlayer({
         >
           {/* Recessed Translucent Cassette Bay */}
           <div
-            className="relative h-40 sm:h-44 rounded-2xl overflow-hidden flex items-center justify-center"
+            className="relative h-40 sm:h-44 rounded-2xl flex items-center justify-center"
             style={{
               background: `radial-gradient(circle at 50% 45%, ${playerColor}28 0%, rgba(10, 8, 14, 0.48) 72%, rgba(8, 6, 12, 0.68) 100%)`,
               border: '1px solid rgba(255, 255, 255, 0.18)',

@@ -23,7 +23,7 @@ app.get('/login', (req, res) => {
     'user-library-read',
     'streaming'
   ];
-  
+
   const authorizeURL = spotifyApi.createAuthorizeURL(scopes);
   res.json({ url: authorizeURL });
 });
@@ -31,15 +31,15 @@ app.get('/login', (req, res) => {
 // Callback route
 app.get('/callback', async (req, res) => {
   const { code } = req.query;
-  
+
   try {
     const data = await spotifyApi.authorizationCodeGrant(code);
     const { access_token, refresh_token } = data.body;
-    
+
     // Store these tokens securely and use them for future requests
     spotifyApi.setAccessToken(access_token);
     spotifyApi.setRefreshToken(refresh_token);
-    
+
     res.redirect(`http://localhost:5173?access_token=${access_token}&refresh_token=${refresh_token}`);
   } catch (error) {
     console.error('Error getting tokens:', error);
@@ -50,7 +50,7 @@ app.get('/callback', async (req, res) => {
 // Search route
 app.get('/search', async (req, res) => {
   const { query } = req.query;
-  
+
   try {
     const data = await spotifyApi.searchTracks(query);
     res.json(data.body);

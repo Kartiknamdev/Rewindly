@@ -19,6 +19,7 @@ import { ColorPicker } from './components/ColorPicker';
 import { AboutModal } from './components/AboutModal';
 import { AudioPostcardModal } from './components/AudioPostcardModal';
 import { ReceivedPostcardModal } from './components/ReceivedPostcardModal';
+import { decodePostcardHash } from './utils/postcardLink';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -101,44 +102,30 @@ function App() {
   const [receivedPostcard, setReceivedPostcard] = useState(null);
   const [isReceivedPostcardOpen, setIsReceivedPostcardOpen] = useState(false);
 
-  // Check URL hash on load for shared audio postcards
+  // Check URL hash on load for shared audio postcards (supports compact #p? and legacy #postcard?)
   useEffect(() => {
-    if (window.location.hash.startsWith('#postcard?')) {
-      try {
-        const queryStr = window.location.hash.replace('#postcard?', '');
-        const params = new URLSearchParams(queryStr);
-        const title = params.get('title');
-        const artist = params.get('artist');
-        const preview = params.get('preview');
-        const art = params.get('art');
-        const id = params.get('id') || `postcard-${Date.now()}`;
-        const note = params.get('note') || '';
-        const color = params.get('color');
-        const accent = params.get('accent');
-        const badge = params.get('badge') || '';
+    const hash = window.location.hash;
+    if (!hash.startsWith('#p?') && !hash.startsWith('#postcard?')) return;
 
-        if (title && artist) {
-          const postcardData = {
-            id,
-            title,
-            artist,
-            preview,
-            albumArt: art,
-            note,
-            color,
-            accent,
-            badge
-          };
+    let cancelled = false;
+    (async () => {
+      try {
+        const postcardData = await decodePostcardHash(hash);
+        if (!cancelled && postcardData) {
           setReceivedPostcard(postcardData);
           setIsReceivedPostcardOpen(true);
 
-          if (color) setPlayerColor(color);
-          if (accent) setAccentColor(accent);
+          if (postcardData.color) setPlayerColor(postcardData.color);
+          if (postcardData.accent) setAccentColor(postcardData.accent);
         }
       } catch (e) {
         console.error('Failed to parse postcard URL hash:', e);
       }
-    }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleTrackSelect = (track) => {

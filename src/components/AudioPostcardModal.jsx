@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { DEFAULT_POSTCARD_NOTE, encodePostcardLink } from '../utils/postcardLink';
 
 // Color themes for the Postcard
 const postcardThemes = [
@@ -109,7 +110,7 @@ export function AudioPostcardModal({
   accentColor = '#ffffff',
   onToast 
 }) {
-  const [personalNote, setPersonalNote] = useState("Thought of you when I heard this track ✨");
+  const [personalNote, setPersonalNote] = useState(DEFAULT_POSTCARD_NOTE);
   const [selectedThemeId, setSelectedThemeId] = useState('default');
   const [selectedStickerId, setSelectedStickerId] = useState('love');
   const [isStickerMenuOpen, setIsStickerMenuOpen] = useState(false);
@@ -150,25 +151,16 @@ export function AudioPostcardModal({
   const resolvedPostmark = activePreset.postmarkColor === 'DYNAMIC_PLAYER' ? playerColor : activePreset.postmarkColor;
   const resolvedBtn = activePreset.btnGradient === 'DYNAMIC_BTN' ? `linear-gradient(135deg, ${playerColor}, ${playerColor}dd)` : activePreset.btnGradient;
 
-  // Generate shareable URL with encoded postcard parameters
-  const generateShareUrl = () => {
-    const params = new URLSearchParams();
-    params.set('title', track.title || 'Untitled');
-    params.set('artist', track.artist || 'Unknown Artist');
-    if (track.preview) params.set('preview', track.preview);
-    if (track.albumArt) params.set('art', track.albumArt);
-    if (track.id) params.set('id', track.id);
-    if (personalNote.trim()) params.set('note', personalNote.trim());
-    params.set('color', resolvedStripe1);
-    params.set('accent', resolvedStripe2);
-    params.set('themeId', selectedThemeId);
-    if (selectedStickerId && selectedStickerId !== 'none') {
-      params.set('badge', selectedStickerId);
-    }
-
-    const baseUrl = window.location.origin + window.location.pathname;
-    return `${baseUrl}#postcard?${params.toString()}`;
-  };
+  // Generate compact shareable URL
+  const generateShareUrl = () =>
+    encodePostcardLink({
+      track,
+      note: personalNote,
+      themeId: selectedThemeId,
+      color: resolvedStripe1,
+      accent: resolvedStripe2,
+      badge: selectedStickerId,
+    });
 
   const handleCopyLink = async () => {
     const link = generateShareUrl();
